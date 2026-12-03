@@ -12,8 +12,13 @@ import {
   REDIRECTED_BLOG_SLUGS,
   TREK_ALIAS_REDIRECTS,
   TREK_ALIAS_TARGET_SLUGS,
+  canonicalBlogSlug,
+  kauriSlugsInHtml,
+  kuariCorrectedSlug,
+  preferCanonicalPosts,
   productTrekRedirect,
   resolveRedirect,
+  rewriteKauriBlogHrefs,
 } from './redirects';
 import { renderRobotsTxt } from './robots';
 import {
@@ -119,6 +124,54 @@ describe('redirects', () => {
     }
     expect(resolveRedirect('/blog/kedarkantha-trek-cost-202627-full-line-by-line-breakdown')).toBeNull();
     expect(resolveRedirect('/blog/best-time-to-trek-kedarkantha')).toBeNull();
+  });
+
+  it('corrects a kauri slug only when the kuari post is published', () => {
+    const typo = 'kauri-pass-trek-safety-after-november-2026-snowfall-guide';
+    const fixed = 'kuari-pass-trek-safety-after-november-2026-snowfall-guide';
+    expect(kuariCorrectedSlug(typo)).toBe(fixed);
+    expect(kuariCorrectedSlug('6-reasons-kauri-pass-is-indias-best-winter-trek-2026')).toBe(
+      '6-reasons-kuari-pass-is-indias-best-winter-trek-2026',
+    );
+    expect(kuariCorrectedSlug('kuari-pass-trek-in-december-2026-snow-cold-water')).toBeNull();
+    expect(kuariCorrectedSlug('winter-packing-list')).toBeNull();
+
+    expect(canonicalBlogSlug(typo, new Set([fixed]))).toBe(fixed);
+    expect(canonicalBlogSlug(typo, new Set())).toBe(typo);
+    expect(canonicalBlogSlug(typo, new Set(['kuari-pass-trek']))).toBe(typo);
+    expect(resolveRedirect(`/blog/${typo}`)).toBeNull();
+    expect(resolveRedirect(`/blog/${fixed}`)).toBeNull();
+  });
+
+  it('rewrites in-body and related links to the corrected slug when it exists', () => {
+    const typo = 'kauri-pass-winter-trek-2026-complete-guide-after-snowfall';
+    const fixed = 'kuari-pass-winter-trek-2026-complete-guide-after-snowfall';
+    const html = [
+      `<a href="https://globaleventstravels.com/blog/${typo}">guide</a>`,
+      `<a href="/blog/${typo}/">again</a>`,
+      `<a href="https://example.com/blog/${typo}">elsewhere</a>`,
+    ].join('');
+    expect(kauriSlugsInHtml(html)).toEqual([typo]);
+    expect(rewriteKauriBlogHrefs(html, new Set())).toBe(html);
+    const rewritten = rewriteKauriBlogHrefs(html, new Set([fixed]));
+    expect(rewritten).toContain(`https://globaleventstravels.com/blog/${fixed}`);
+    expect(rewritten).toContain(`href="/blog/${fixed}"`);
+    expect(rewritten).toContain(`https://example.com/blog/${typo}`);
+    expect(rewritten).not.toContain(`globaleventstravels.com/blog/${typo}`);
+    expect(rewritten).not.toContain(`href="/blog/${typo}`);
+
+    const cards = preferCanonicalPosts(
+      [
+        { slug: typo, title: 'Kauri guide' },
+        { slug: fixed, title: 'Kuari guide' },
+        { slug: 'kedarkantha-trek-in-december-2026-snow-cold-crowds', title: 'Kedarkantha' },
+      ],
+      new Set([fixed]),
+    );
+    expect(cards.map((card) => card.slug)).toEqual([
+      fixed,
+      'kedarkantha-trek-in-december-2026-snow-cold-crowds',
+    ]);
   });
 
   it('preserves the query string on trailing-slash redirects', () => {

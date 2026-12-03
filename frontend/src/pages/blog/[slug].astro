@@ -4,9 +4,18 @@ import BlogCard from '@/components/blog/BlogCard.astro';
 import { blogApi, getSiteSettings, treksApi } from '@/lib/api';
 import { renderBlogContent } from '@/lib/blog-markdown';
 import { formatInr } from '@/lib/marketing/format';
+import { isPublishedBlogSlug, publishedKuariSlugSet } from '@/lib/seo/blog-canonical';
+import { blogArticleTimes, blogStructuredData } from '@/lib/seo/blog-structured-data';
+import { readImageSize } from '@/lib/seo/image-size';
 import { findMentionedTreks } from '@/lib/seo/mentions';
 import { notFoundResponse } from '@/lib/seo/not-found';
-import { isRedirectedBlogSlug } from '@/lib/seo/redirects';
+import {
+  isRedirectedBlogSlug,
+  kauriSlugsInHtml,
+  kuariCorrectedSlug,
+  preferCanonicalPosts,
+  rewriteKauriBlogHrefs,
+} from '@/lib/seo/redirects';
 import '@/styles/blog-article.css';
 
 const { siteConfig } = await getSiteSettings();
@@ -15,6 +24,19 @@ const { siteConfig } = await getSiteSettings();
 export const prerender = false;
 
 const { slug } = Astro.params;
+
+const correctedSlug = kuariCorrectedSlug(slug);
+if (correctedSlug && (await isPublishedBlogSlug(correctedSlug))) {
+  const location = new URL(`/blog/${correctedSlug}`, Astro.url.origin);
+  location.search = Astro.url.search;
+  return new Response(null, {
+    status: 301,
+    headers: {
+      Location: location.href,
+      'Cache-Control': 'public, max-age=86400',
+    },
+  });
+}
 
 let post: any = null;
 let relatedPosts: any[] = [];
@@ -70,9 +92,31 @@ const content = post.content || '';
 const rawContentType = post.contentType || post.content_type;
 const contentType: 'html' | 'markdown' | undefined =
   rawContentType === 'markdown' ? 'markdown' : (rawContentType === 'html' ? 'html' : undefined);
-const renderedContent = renderBlogContent(content, contentType);
+const rendered = renderBlogContent(content, contentType);
+const kuariSlugs = await publishedKuariSlugSet([
+  ...relatedPosts.map((related) => related?.slug as string | undefined),
+  ...kauriSlugsInHtml(content),
+  ...kauriSlugsInHtml(rendered.html),
+]);
+const renderedContent = {
+  ...rendered,
+  html: rewriteKauriBlogHrefs(rendered.html, kuariSlugs),
+};
+relatedPosts = preferCanonicalPosts(relatedPosts, kuariSlugs);
 const metaItems = [formatDate(publishDate), readTime ? `${readTime} min read` : ''].filter(Boolean);
-const articleStructuredData = post.structuredData || post.structured_data || null;
+const canonicalOrigin = Astro.site?.origin ?? Astro.url.origin;
+const canonicalUrl = new URL(`/blog/${post.slug}`, canonicalOrigin).href;
+const articleTimes = blogArticleTimes(post);
+const imageSize = await readImageSize(featuredImage);
+const articleStructuredData = blogStructuredData(post, {
+  origin: canonicalOrigin,
+  publisherName: siteConfig.name,
+  canonicalUrl,
+  imageUrl: featuredImage,
+  imageWidth: imageSize?.width,
+  imageHeight: imageSize?.height,
+  faqs: renderedContent.faqs,
+});
 
 let mentionedTreks: { name: string; slug: string; price?: number }[] = [];
 try {
@@ -87,6 +131,11 @@ try {
   title={post.metaTitle || post.title}
   description={post.metaDescription || post.excerpt}
   ogImage={featuredImage}
+  ogType="article"
+  ogImageWidth={imageSize?.width ?? null}
+  ogImageHeight={imageSize?.height ?? null}
+  articlePublishedTime={articleTimes.publishedTime}
+  articleModifiedTime={articleTimes.modifiedTime}
   structuredData={articleStructuredData}
 >
   <article class="blog-article">

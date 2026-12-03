@@ -81,6 +81,30 @@ describe('sitemap', () => {
     expect(xmlWithDeals).not.toContain('unbelievable-kedarkantha-trek-deals-you-cant-resist');
   });
 
+  it('omits a kauri blog URL only when the kuari slug is also published', () => {
+    const typo = 'kauri-pass-trek-safety-after-november-2026-snowfall-guide';
+    const fixed = 'kuari-pass-trek-safety-after-november-2026-snowfall-guide';
+    const unmatched = '6-reasons-kauri-pass-is-indias-best-winter-trek-2026';
+
+    const kept = buildSitemapEntries({
+      ...source,
+      posts: [...source.posts, { slug: typo }, { slug: unmatched }],
+    });
+    expect(kept.map((entry) => entry.path)).toEqual(
+      expect.arrayContaining([`/blog/${typo}`, `/blog/${unmatched}`]),
+    );
+
+    const redirected = buildSitemapEntries({
+      ...source,
+      posts: [...source.posts, { slug: typo }, { slug: fixed }, { slug: unmatched }],
+    });
+    const paths = redirected.map((entry) => entry.path);
+    expect(paths).toContain(`/blog/${fixed}`);
+    expect(paths).toContain(`/blog/${unmatched}`);
+    expect(paths).not.toContain(`/blog/${typo}`);
+    expect(paths).toContain('/blog/winter-packing-list');
+  });
+
   it('excludes admin, API, embeds, and paginated URLs', () => {
     expect(isPublicSitemapPath('/admin')).toBe(false);
     expect(isPublicSitemapPath('/admin/dashboard')).toBe(false);

@@ -6,9 +6,16 @@ export interface ContentHeading {
   label: string;
 }
 
+/** Question and answer text as it is shown on the page, without markup. */
+export interface VisibleFaq {
+  question: string;
+  answer: string;
+}
+
 export interface RenderedBlogContent {
   html: string;
   headings: ContentHeading[];
+  faqs: VisibleFaq[];
 }
 
 function getInlineText(token: Token | undefined): string {
@@ -117,6 +124,7 @@ function renderMarkdown(content: string): RenderedBlogContent {
   return {
     html: markdown.render(processedContent),
     headings,
+    faqs: [],
   };
 }
 
@@ -134,7 +142,7 @@ export function renderHtmlContent(content: string): RenderedBlogContent {
     }
   );
 
-  return { html, headings };
+  return { html, headings, faqs: [] };
 }
 
 export function isMarkdownContent(
@@ -153,7 +161,7 @@ export function renderContent(
   content: string | undefined | null,
   contentType?: 'html' | 'markdown'
 ): RenderedBlogContent {
-  if (!content) return { html: '', headings: [] };
+  if (!content) return { html: '', headings: [], faqs: [] };
 
   return isMarkdownContent(content, contentType) ? renderMarkdown(content) : renderHtmlContent(content);
 }
