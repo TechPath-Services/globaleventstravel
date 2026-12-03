@@ -11,6 +11,7 @@ import {
   renderHtmlContent,
   type ContentHeading,
   type RenderedBlogContent,
+  type VisibleFaq,
 } from './markdown';
 
 interface HastElement {
@@ -33,6 +34,8 @@ interface HastParent {
 
 const MOVIE_HEADING = /^\d+\.\s+\S/;
 const FAQ_HEADING = /frequently asked|\bfaq\b/i;
+/** "FAQs" does not match the accordion heading test; answers stay expanded. */
+const VISIBLE_FAQ_HEADING = /frequently asked|\bfaqs?\b/i;
 const FAQ_QUESTION = /^q\d+\b/i;
 const CTA_HEADING = /credits are rolling|time to book|book the real/i;
 const LEAD_HEADING = /quick answer/i;
@@ -325,7 +328,43 @@ function wrapFaq(nodes: HastContent[]): HastContent[] {
   return [...before, element('div', { className: ['faq-list'] }, items)];
 }
 
-function groupSections(nodes: HastContent[], headings: ContentHeading[]): HastContent[] {
+function isVisibleFaqHeading(label: string): boolean {
+  return VISIBLE_FAQ_HEADING.test(label);
+}
+
+/** Q&As inside an FAQ section, using the same words the page shows. */
+function visibleFaqs(nodes: HastContent[]): VisibleFaq[] {
+  const faqs: VisibleFaq[] = [];
+  let index = 0;
+
+  while (index < nodes.length) {
+    const node = nodes[index];
+    if (!isElement(node) || node.tagName !== 'h3') {
+      index += 1;
+      continue;
+    }
+
+    const question = textOf(node);
+    const parts: string[] = [];
+    index += 1;
+    while (index < nodes.length) {
+      const next = nodes[index];
+      if (isElement(next) && (next.tagName === 'h2' || next.tagName === 'h3')) break;
+      if (!(isElement(next) && next.tagName === 'hr')) {
+        const part = textOf(next);
+        if (part) parts.push(part);
+      }
+      index += 1;
+    }
+
+    const answer = parts.join(' ').replace(/\s+/g, ' ').trim();
+    if (question && answer) faqs.push({ question, answer });
+  }
+
+  return faqs;
+}
+
+function groupSections(nodes: HastContent[], headings: ContentHeading[], faqs: VisibleFaq[]): HastContent[] {
   const output: HastContent[] = [];
   const used = new Set<string>();
   let index = 0;
@@ -371,6 +410,9 @@ function groupSections(nodes: HastContent[], headings: ContentHeading[]): HastCo
 
     let flow = body;
     const classes = ['article-section'];
+    if (isVisibleFaqHeading(label)) {
+      faqs.push(...visibleFaqs(body));
+    }
     if (FAQ_HEADING.test(label)) {
       classes.push('article-section--faq');
       flow = wrapFaq(body);
@@ -419,7 +461,9 @@ function styleLinks(parent: HastParent): void {
 function stripLooseMarkers(node: HastElement): void {
   for (const child of node.children) {
     if (child.type === 'text' && typeof child.value === 'string') {
-      child.value = child.value.replace(/\*/g, '');
+      const withoutMarkers = child.value.replace(/\*/g, '');
+      // Phone and chat emoji sit on their own line above the full-width buttons.
+      child.value = /^[\s📞💬]+$/.test(withoutMarkers) ? '' : withoutMarkers;
     } else if (isElement(child) && child.tagName !== 'a') {
       stripLooseMarkers(child);
     }
@@ -431,35 +475,36 @@ function containsClass(node: HastElement, name: string): boolean {
   return node.children.some((child) => isElement(child) && containsClass(child, name));
 }
 
-function enhanceBlogTree(tree: HastParent, headings: ContentHeading[]): void {
+function enhanceBlogTree(tree: HastParent, headings: ContentHeading[], faqs: VisibleFaq[]): void {
   const state = { leadUsed: false };
   enhanceImages(tree, state);
   enhanceTables(tree);
   enhanceQuotes(tree);
-  tree.children = groupSections(tree.children, headings);
+  tree.children = groupSections(tree.children, headings, faqs);
   styleLinks(tree);
 }
 
 function renderBlogMarkdown(content: string): RenderedBlogContent {
   const headings: ContentHeading[] = [];
+  const faqs: VisibleFaq[] = [];
   const file = unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(() => (tree: unknown) => {
-      enhanceBlogTree(tree as HastParent, headings);
+      enhanceBlogTree(tree as HastParent, headings, faqs);
     })
     .use(rehypeStringify, { allowDangerousHtml: true })
     .processSync(normalizeMarkdownTables(content));
 
-  return { html: String(file), headings };
+  return { html: String(file), headings, faqs };
 }
 
 export function renderBlogContent(
   content: string | undefined | null,
   contentType?: 'html' | 'markdown'
 ): RenderedBlogContent {
-  if (!content) return { html: '', headings: [] };
+  if (!content) return { html: '', headings: [], faqs: [] };
   if (!isMarkdownContent(content, contentType)) return renderHtmlContent(content);
 
   try {

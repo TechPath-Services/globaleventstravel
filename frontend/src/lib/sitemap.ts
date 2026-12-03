@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import { resolveRedirect } from '@/lib/seo/redirects';
+import { canonicalBlogSlug, resolveRedirect } from '@/lib/seo/redirects';
 import type { PaginatedResponse } from '@/lib/types';
 
 /** Indexable static routes. Listing page 1 only — never ?page= or filtered variants. */
@@ -108,7 +108,17 @@ export function buildSitemapEntries(source: SitemapSource): SitemapEntry[] {
   for (const path of STATIC_SITEMAP_PATHS) add({ path });
   for (const trek of source.treks) add(detailPath('/treks', trek));
   for (const expedition of source.expeditions) add(detailPath('/expeditions', expedition));
-  for (const post of source.posts) add(detailPath('/blog', post));
+
+  const publishedPostSlugs = new Set(
+    source.posts.map((post) => (post.slug || '').trim()).filter(Boolean),
+  );
+  for (const post of source.posts) {
+    const slug = (post.slug || '').trim();
+    if (!slug) continue;
+    // A kauri URL that 301s to a published kuari twin must not be submitted.
+    if (canonicalBlogSlug(slug, publishedPostSlugs).toLowerCase() !== slug.toLowerCase()) continue;
+    add(detailPath('/blog', post));
+  }
   for (const city of source.cities) add(detailPath('/treks-from', city));
 
   const trekLastmod = new Map(

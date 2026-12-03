@@ -184,6 +184,51 @@
   }
 }
 
+/*
+  Conwerz injects its own launcher ("Ask From Riya") from the admin widget
+  script. On small screens that pill covers article text and the in-page
+  Call / WhatsApp buttons. Shrink it here only. The widget id, loader, and
+  Conwerz config are left alone.
+*/
+@media (max-width: 767px) {
+  #conwerz-widget-root .cz-launch {
+    width: 3.25rem !important;
+    height: 3.25rem !important;
+    min-width: 3.25rem !important;
+    max-width: 3.25rem !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border-radius: 999px !important;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)) !important;
+    overflow: hidden;
+  }
+
+  #conwerz-widget-root .cz-launch.cz-right {
+    right: 0.75rem !important;
+  }
+
+  #conwerz-widget-root .cz-launch.cz-left {
+    left: 0.75rem !important;
+  }
+
+  #conwerz-widget-root .cz-launch span + span {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+
+  .clear-chat-launcher {
+    width: calc(100% - 3.25rem);
+    max-width: calc(100% - 3.25rem);
+  }
+}
+
 /* Trek hero snow animation (winter treks) */
 .trek-snow-overlay {
   z-index: 1;

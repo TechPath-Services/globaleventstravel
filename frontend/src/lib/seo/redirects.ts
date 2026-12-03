@@ -33,6 +33,95 @@ export function isRedirectedBlogSlug(slug: string | null | undefined): boolean {
   return key.length > 0 && REDIRECTED_BLOG_SLUG_SET.has(key);
 }
 
+/**
+ * Older Kuari Pass guides were published with "kauri" in the slug.
+ * The corrected slug is the same string with that typo spelled "kuari".
+ * Returns null when the slug has nothing to correct.
+ *
+ * A 301 is applied only when a published post already uses the corrected
+ * slug. This helper does not decide that; callers check the API (or the
+ * sitemap's published slug set) first. Until that post exists, the typo
+ * URL stays canonical and is still served. Slugs are renamed in the admin,
+ * not by a seed or database script.
+ */
+export function kuariCorrectedSlug(slug: string | null | undefined): string | null {
+  const key = (slug || '').trim().toLowerCase();
+  if (!key.includes('kauri')) return null;
+  const corrected = key.replace(/kauri/g, 'kuari');
+  if (corrected === key || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(corrected)) return null;
+  return corrected;
+}
+
+/** Published slugs are matched case-insensitively. */
+export function canonicalBlogSlug(slug: string, publishedSlugs: ReadonlySet<string>): string {
+  const original = (slug || '').trim();
+  const corrected = kuariCorrectedSlug(original);
+  if (!corrected) return original;
+  for (const published of publishedSlugs) {
+    if (published.trim().toLowerCase() === corrected) return corrected;
+  }
+  return original;
+}
+
+export function preferCanonicalPosts<T extends { slug?: string | null }>(
+  posts: T[],
+  publishedSlugs: ReadonlySet<string>,
+): T[] {
+  const seen = new Set<string>();
+  const canonicalPosts: T[] = [];
+  for (const post of posts) {
+    const slug = canonicalBlogSlug(post.slug || '', publishedSlugs);
+    const key = slug.toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    canonicalPosts.push(slug === post.slug ? post : { ...post, slug });
+  }
+  return canonicalPosts;
+}
+
+const BLOG_SLUG_IN_HREF = /\/blog\/([a-z0-9-]*kauri[a-z0-9-]*)/gi;
+
+/** Kauri blog slugs linked from markdown or HTML. */
+export function kauriSlugsInHtml(html: string): string[] {
+  const slugs = new Set<string>();
+  for (const match of html.matchAll(BLOG_SLUG_IN_HREF)) {
+    const slug = match[1]?.toLowerCase();
+    if (slug) slugs.add(slug);
+  }
+  return [...slugs];
+}
+
+function canonicalBlogHref(href: string, publishedSlugs: ReadonlySet<string>): string | null {
+  let url: URL;
+  try {
+    url = new URL(href, 'https://globaleventstravels.com');
+  } catch {
+    return null;
+  }
+
+  const absolute = /^https?:\/\//i.test(href);
+  const host = url.hostname.replace(/^www\./, '');
+  if (absolute && host !== 'globaleventstravels.com') return null;
+
+  const match = /^\/blog\/([a-z0-9-]+)\/?$/i.exec(url.pathname);
+  if (!match) return null;
+  const canonical = canonicalBlogSlug(decodeURIComponent(match[1]), publishedSlugs);
+  if (canonical.toLowerCase() === match[1].toLowerCase()) return null;
+
+  url.pathname = `/blog/${canonical}`;
+  if (!absolute) return `${url.pathname}${url.search}${url.hash}`;
+  return url.href;
+}
+
+/** Point in-body blog links at the corrected slug when that post is published. */
+export function rewriteKauriBlogHrefs(html: string, publishedSlugs: ReadonlySet<string>): string {
+  return html.replace(/href=(["'])([^"']+)\1/gi, (full, quote: string, href: string) => {
+    const updated = canonicalBlogHref(href, publishedSlugs);
+    if (!updated) return full;
+    return `href=${quote}${updated}${quote}`;
+  });
+}
+
 const KEDARKANTHA_DEAL_REDIRECTS: Record<string, string> = Object.fromEntries(
   REDIRECTED_BLOG_SLUGS.map((slug) => [`/blog/${slug}`, KEDARKANTHA_DEAL_REDIRECT_TARGET]),
 );
