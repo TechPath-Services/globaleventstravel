@@ -181,12 +181,14 @@ try {
     </header>
 
     <figure class="blog-article__hero">
-      <img
-        src={featuredImage}
-        alt={post.title}
-        decoding="async"
-        fetchpriority="high"
-      />
+      <div class="blog-article__hero-media">
+        <img
+          src={featuredImage}
+          alt={post.title}
+          decoding="async"
+          fetchpriority="high"
+        />
+      </div>
     </figure>
 
     <div class="blog-article__layout">
