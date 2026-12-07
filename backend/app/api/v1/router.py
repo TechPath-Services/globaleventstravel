@@ -2,27 +2,29 @@
 API v1 router - combines all endpoint routers.
 """
 from fastapi import APIRouter
+
 from app.api.v1.endpoints import (
     auth,
-    treks,
-    expeditions,
-    guides,
-    bookings,
-    leads,
-    contacts,
-    testimonials,
-    offices,
     blog,
+    bookings,
+    contacts,
+    departure_cities,
+    email_logs,
+    expeditions,
+    form_webhook,
+    google_reviews,
+    guides,
     health,
-    uploads,
+    leads,
+    marketing,
     media,
+    offices,
     page_content,
     site_settings,
-    google_reviews,
+    testimonials,
+    treks,
+    uploads,
     webhooks,
-    email_logs,
-    marketing,
-    departure_cities,
 )
 
 api_router = APIRouter()
@@ -49,5 +51,8 @@ api_router.include_router(email_logs.router, prefix="/email-logs", tags=["Email 
 api_router.include_router(marketing.router, prefix="/marketing", tags=["Marketing"])
 api_router.include_router(
     departure_cities.router, prefix="/departure-cities", tags=["Departure Cities"]
+)
+api_router.include_router(
+    form_webhook.router, prefix="/form-webhook", tags=["Form Webhook"]
 )
 

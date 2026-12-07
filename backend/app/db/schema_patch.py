@@ -72,5 +72,64 @@ def ensure_additive_columns(engine: Engine) -> None:
                     if column not in trek_columns:
                         conn.execute(text(f"ALTER TABLE treks ADD COLUMN {column} {ddl}"))
                         print(f"[OK] Added treks.{column} column")
+
+        _ensure_form_attribution(engine, inspector, tables)
+        _ensure_form_webhook_settings(engine, inspector, tables, dialect)
     except Exception as e:
         print(f"Warning: could not ensure additive columns: {e}")
+
+
+_ATTRIBUTION_COLUMNS = {
+    "page_url": "VARCHAR(2000)",
+    "page_title": "VARCHAR(500)",
+    "referrer": "VARCHAR(2000)",
+    "utm_source": "VARCHAR(255)",
+    "utm_medium": "VARCHAR(255)",
+    "utm_campaign": "VARCHAR(255)",
+    "utm_term": "VARCHAR(255)",
+    "utm_content": "VARCHAR(255)",
+    "utm_id": "VARCHAR(255)",
+    "gclid": "VARCHAR(255)",
+    "fbclid": "VARCHAR(255)",
+    "gbraid": "VARCHAR(255)",
+    "wbraid": "VARCHAR(255)",
+    "ref": "VARCHAR(255)",
+}
+
+
+def _ensure_form_attribution(engine: Engine, inspector, tables) -> None:
+    """Attribution columns on tables that already existed before this feature."""
+    for table in ("leads", "contact_messages", "bookings"):
+        if table not in tables:
+            continue
+        present = {col["name"] for col in inspector.get_columns(table)}
+        missing = {
+            column: ddl for column, ddl in _ATTRIBUTION_COLUMNS.items() if column not in present
+        }
+        if not missing:
+            continue
+        with engine.begin() as conn:
+            for column, ddl in missing.items():
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}"))
+                print(f"[OK] Added {table}.{column} column")
+
+
+def _ensure_form_webhook_settings(engine: Engine, inspector, tables, dialect: str) -> None:
+    if "site_settings" not in tables:
+        return
+    present = {col["name"] for col in inspector.get_columns("site_settings")}
+    enabled = (
+        "BOOLEAN NOT NULL DEFAULT 0" if dialect == "sqlite" else "TINYINT(1) NOT NULL DEFAULT 0"
+    )
+    additions = {
+        "form_webhook_url": "VARCHAR(2000)",
+        "form_webhook_enabled": enabled,
+        "form_webhook_secret": "VARCHAR(500)",
+    }
+    missing = {column: ddl for column, ddl in additions.items() if column not in present}
+    if not missing:
+        return
+    with engine.begin() as conn:
+        for column, ddl in missing.items():
+            conn.execute(text(f"ALTER TABLE site_settings ADD COLUMN {column} {ddl}"))
+            print(f"[OK] Added site_settings.{column} column")

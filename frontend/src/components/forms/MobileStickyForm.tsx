@@ -1,4 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react';
+import { getFormAttribution } from '@/lib/attribution';
 import { leadsApi, treksApi, type LeadData } from '@/lib/api';
 import { useTrekOptions } from '@/lib/useTrekOptions';
 import { LEAD_FORM_CONFIG } from '@/lib/constants';
@@ -162,6 +163,7 @@ export default function MobileStickyForm({
         trek_slug: formData.trek,
         trek_name: trekName || trekOption?.label,
         source: 'mobile_sticky',
+        ...getFormAttribution(),
       };
       
       await leadsApi.create(leadData);

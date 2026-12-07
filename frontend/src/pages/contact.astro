@@ -314,6 +314,7 @@ try {
       return;
     }
 
+    const attribution = window.__getFormAttribution ? window.__getFormAttribution() : {};
     const contactData = {
       name: formData.get('name'),
       email: formData.get('email'),
@@ -322,6 +323,7 @@ try {
       trek_interest: formData.get('trek') || undefined,
       message: rawMessage,
       newsletter_subscribe: formData.get('newsletter') === 'on',
+      ...attribution,
     };
 
     try {

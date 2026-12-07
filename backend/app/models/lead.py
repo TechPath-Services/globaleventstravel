@@ -3,7 +3,10 @@ Lead Pydantic schemas for request/response validation.
 """
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, Field, EmailStr
+
+from pydantic import BaseModel, EmailStr, Field
+
+from app.models.attribution import AttributionIn
 
 
 class LeadBase(BaseModel):
@@ -14,7 +17,7 @@ class LeadBase(BaseModel):
     trek_slug: str
 
 
-class LeadCreate(LeadBase):
+class LeadCreate(AttributionIn, LeadBase):
     """Schema for creating a lead."""
     trek_name: Optional[str] = None
     interest_type: str = Field(default="trek", pattern="^(trek|expedition)$")

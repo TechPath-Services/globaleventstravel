@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { getFormAttribution } from '@/lib/attribution';
 import { leadsApi, type LeadData } from '@/lib/api';
 import { useTrekOptions } from '@/lib/useTrekOptions';
 import { LEAD_FORM_CONFIG } from '@/lib/constants';
@@ -104,6 +105,7 @@ export default function LeadCaptureForm({
         trek_slug: formData.trek,
         trek_name: trekOption?.label,
         source: 'hero_form',
+        ...getFormAttribution(),
       };
 
       await leadsApi.create(leadData);
