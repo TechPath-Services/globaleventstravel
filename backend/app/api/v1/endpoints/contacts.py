@@ -1,22 +1,31 @@
 """
 Contact message API endpoints.
 """
+
+import logging
 from typing import List, Optional
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from app.core.deps import get_db
+
 from app.core.config import settings
+from app.core.deps import get_db
 from app.crud.contact import contact_crud
-from app.crud.trek import trek_crud
 from app.crud.expedition import expedition_crud
-from app.models.contact import (
-    ContactMessageCreate, ContactMessageUpdate,
-    ContactMessageResponse, ContactMessageListResponse
-)
+from app.crud.trek import trek_crud
 from app.models.common import PaginatedResponse
+from app.models.contact import (
+    ContactMessageCreate,
+    ContactMessageListResponse,
+    ContactMessageResponse,
+    ContactMessageUpdate,
+)
 from app.services.email import send_contact_notification, send_itinerary_to_user
+from app.services.form_webhook.delivery import queue_submission
+from app.services.form_webhook.payload import build_contact_payload
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 def _run_contact_automation(
@@ -80,14 +89,14 @@ def list_contact_messages(
     if limit is None:
         limit = settings.DEFAULT_PAGE_SIZE
     limit = min(limit, settings.MAX_PAGE_SIZE)
-    
+
     filters = {}
     if status:
         filters["status"] = status
-    
+
     messages = contact_crud.get_multi(db, skip=skip, limit=limit, filters=filters)
     total = contact_crud.get_count(db, filters=filters)
-    
+
     return PaginatedResponse(
         items=[ContactMessageListResponse.model_validate(m) for m in messages],
         total=total,
@@ -132,6 +141,10 @@ def create_contact_message(
     """
     message = contact_crud.create(db, obj_in=message_in)
     resp = ContactMessageResponse.model_validate(message)
+    try:
+        queue_submission(db, background_tasks, build_contact_payload(db, message))
+    except Exception as exc:
+        logger.warning("form webhook enqueue failed: %s", type(exc).__name__)
 
     background_tasks.add_task(
         _run_contact_automation,
@@ -156,7 +169,7 @@ def update_contact_message(
     message = contact_crud.get(db, message_id)
     if not message:
         raise HTTPException(status_code=404, detail="Message not found")
-    
+
     message = contact_crud.update(db, db_obj=message, obj_in=message_in)
     return ContactMessageResponse.model_validate(message)
 
@@ -182,7 +195,6 @@ def delete_contact_message(
     message = contact_crud.get(db, message_id)
     if not message:
         raise HTTPException(status_code=404, detail="Message not found")
-    
+
     contact_crud.remove(db, id=message_id)
     return {"message": "Message deleted successfully"}
-

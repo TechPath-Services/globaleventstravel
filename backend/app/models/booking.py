@@ -3,7 +3,10 @@ Booking Pydantic schemas for request/response validation.
 """
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, Field, EmailStr
+
+from pydantic import BaseModel, EmailStr, Field
+
+from app.models.attribution import AttributionIn
 
 
 class BookingBase(BaseModel):
@@ -17,7 +20,7 @@ class BookingBase(BaseModel):
     special_requirements: Optional[str] = None
 
 
-class BookingCreate(BookingBase):
+class BookingCreate(AttributionIn, BookingBase):
     """Schema for creating a booking."""
     pass
 

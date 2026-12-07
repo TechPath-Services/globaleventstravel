@@ -3,7 +3,10 @@ Contact message Pydantic schemas for request/response validation.
 """
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, Field, EmailStr
+
+from pydantic import BaseModel, EmailStr, Field
+
+from app.models.attribution import AttributionIn
 
 
 class ContactMessageBase(BaseModel):
@@ -17,7 +20,7 @@ class ContactMessageBase(BaseModel):
     newsletter_subscribe: bool = False
 
 
-class ContactMessageCreate(ContactMessageBase):
+class ContactMessageCreate(AttributionIn, ContactMessageBase):
     """Schema for creating a contact message."""
     pass
 

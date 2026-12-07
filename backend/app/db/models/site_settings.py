@@ -3,8 +3,10 @@ Site settings model - single-row company information.
 """
 from datetime import datetime
 from typing import Optional
-from sqlalchemy import String, Integer, Text, DateTime
+
+from sqlalchemy import Boolean, DateTime, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.db.base import Base
 
 
@@ -26,6 +28,12 @@ class SiteSettings(Base):
     twitter_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     youtube_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     website_widget_script: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Admin-only. Left off the public site-settings response.
+    form_webhook_url: Mapped[Optional[str]] = mapped_column(String(2000), nullable=True)
+    form_webhook_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("0")
+    )
+    form_webhook_secret: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, nullable=False
     )

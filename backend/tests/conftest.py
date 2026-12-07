@@ -14,6 +14,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{(_TMP_DIR / 'test.db').as_posix()}"
 os.environ["BREVO_API_KEY"] = ""
 os.environ["ADMIN_EMAIL"] = ""
 os.environ["USE_ALEMBIC_MIGRATIONS"] = "false"
+os.environ["FORM_WEBHOOK_WORKER"] = "false"
 
 from datetime import date, timedelta  # noqa: E402
 

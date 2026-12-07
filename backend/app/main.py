@@ -42,6 +42,7 @@ async def lifespan(app: FastAPI):
         ContactMessage,
         EmailLog,
         Expedition,
+        FormWebhookDelivery,
         Guide,
         Lead,
         Media,
@@ -73,10 +74,18 @@ async def lifespan(app: FastAPI):
     ensure_additive_columns(engine)
     ensure_lookup_indexes(engine)
 
+    webhook_stop = None
+    if settings.FORM_WEBHOOK_WORKER:
+        from app.services.form_webhook.worker import start_worker
+
+        webhook_stop = start_worker()
+
     yield
 
-    # Cleanup (if needed)
-    pass
+    if webhook_stop is not None:
+        from app.services.form_webhook.worker import stop_worker
+
+        stop_worker(webhook_stop)
 
 
 # Create FastAPI application

@@ -1,20 +1,27 @@
 """
 Lead API endpoints.
 """
+
+import logging
 from typing import List, Optional
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from app.core.deps import get_db
+
 from app.core.config import settings
+from app.core.deps import get_db
+from app.crud.email_log import email_log_crud
+from app.crud.expedition import expedition_crud
 from app.crud.lead import lead_crud
 from app.crud.trek import trek_crud
-from app.crud.expedition import expedition_crud
-from app.models.lead import LeadCreate, LeadUpdate, LeadResponse, LeadListResponse
-from app.models.common import PaginatedResponse, MessageResponse
-from app.services.email import send_lead_notification, send_itinerary_to_user
-from app.crud.email_log import email_log_crud
+from app.models.common import MessageResponse, PaginatedResponse
+from app.models.lead import LeadCreate, LeadListResponse, LeadResponse, LeadUpdate
+from app.services.email import send_itinerary_to_user, send_lead_notification
+from app.services.form_webhook.delivery import queue_submission
+from app.services.form_webhook.payload import build_lead_payload
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.get("", response_model=PaginatedResponse[LeadListResponse])
@@ -29,16 +36,16 @@ def list_leads(
     if limit is None:
         limit = settings.DEFAULT_PAGE_SIZE
     limit = min(limit, settings.MAX_PAGE_SIZE)
-    
+
     filters = {}
     if status:
         filters["status"] = status
     if source:
         filters["source"] = source
-    
+
     leads = lead_crud.get_multi(db, skip=skip, limit=limit, filters=filters)
     total = lead_crud.get_count(db, filters=filters)
-    
+
     return PaginatedResponse(
         items=[LeadListResponse.model_validate(l) for l in leads],
         total=total,
@@ -170,6 +177,10 @@ def create_lead(
 
     lead = lead_crud.create(db, obj_in=lead_in)
     lead_resp = LeadResponse.model_validate(lead)
+    try:
+        queue_submission(db, background_tasks, build_lead_payload(db, lead))
+    except Exception as exc:
+        logger.warning("form webhook enqueue failed: %s", type(exc).__name__)
 
     interest_type = getattr(lead, "interest_type", None) or "trek"
 
@@ -199,7 +210,7 @@ def update_lead(
     lead = lead_crud.get(db, lead_id)
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
-    
+
     lead = lead_crud.update(db, db_obj=lead, obj_in=lead_in)
     return LeadResponse.model_validate(lead)
 
@@ -225,7 +236,6 @@ def delete_lead(
     lead = lead_crud.get(db, lead_id)
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
-    
+
     lead_crud.remove(db, id=lead_id)
     return {"message": "Lead deleted successfully"}
-

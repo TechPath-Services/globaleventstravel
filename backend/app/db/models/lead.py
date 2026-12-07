@@ -3,12 +3,15 @@ Lead model for capturing potential customer information.
 """
 from datetime import datetime
 from typing import Optional
-from sqlalchemy import String, Integer, Text, DateTime, Boolean
+
+from sqlalchemy import Boolean, DateTime, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.db.base import Base
+from app.db.models.attribution import AttributionMixin
 
 
-class Lead(Base):
+class Lead(AttributionMixin, Base):
     """Lead model for capturing leads from website forms."""
     
     __tablename__ = "leads"
