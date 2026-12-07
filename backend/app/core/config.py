@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     
     # Database Migrations
     USE_ALEMBIC_MIGRATIONS: bool = False  # Set to True to use Alembic migrations on startup
+    # Retries for the form webhook. The first attempt still runs after the response.
+    FORM_WEBHOOK_WORKER: bool = True
 
     # Brevo Email
     BREVO_API_KEY: str = ""

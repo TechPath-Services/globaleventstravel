@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Building2, MapPin, Plus, Pencil, Trash2, User, Bell, Shield, Palette, Star, RefreshCw, Code2 } from "lucide-react";
+import { FormWebhookCard } from "@/components/settings/FormWebhookCard";
 import { settingsService, type SiteSettings } from "@/services/settings.service";
 import { googleReviewsService } from "@/services/google-reviews.service";
 import { officeService, type Office } from "@/services/office.service";
@@ -406,6 +407,8 @@ export default function SettingsPage() {
           </button>
         </div>
       </div>
+
+      <FormWebhookCard />
 
       {/* Google Reviews Sync */}
       <div className="rounded-lg border border-gray-200 bg-white p-6">

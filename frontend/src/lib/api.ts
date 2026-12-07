@@ -3,6 +3,7 @@
  * Provides type-safe API calls to the FastAPI backend
  */
 
+import type { FormAttribution } from './attribution';
 import { API_BASE_URL } from './constants';
 import type {
   Trek,
@@ -189,7 +190,7 @@ export const guidesApi = {
 // Lead API (Form Submissions)
 // ============================================
 
-export interface LeadData {
+export interface LeadData extends Partial<FormAttribution> {
   name: string;
   email?: string;
   whatsapp: string;
@@ -246,7 +247,7 @@ export const citiesApi = {
 // Contact API
 // ============================================
 
-export interface ContactData {
+export interface ContactData extends Partial<FormAttribution> {
   name: string;
   email: string;
   phone?: string;

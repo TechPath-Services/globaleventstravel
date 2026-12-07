@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { getFormAttribution } from '@/lib/attribution';
 import { leadsApi, type LeadData } from '@/lib/api';
 import {
   deliverItineraryPdf,
@@ -101,6 +102,7 @@ export default function TrekLeadForm({
         trek_slug: trekSlug,
         trek_name: trekName,
         source: source || 'trek_page',
+        ...getFormAttribution(),
       };
       
       await leadsApi.create(leadData);

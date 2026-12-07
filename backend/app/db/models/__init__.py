@@ -21,6 +21,7 @@ from app.db.models.site_settings import SiteSettings
 from app.db.models.google_review import GoogleReview
 from app.db.models.google_reviews_meta import GoogleReviewsMeta
 from app.db.models.marketing import MarketingSettings, DepartureCity, CityRoute
+from app.db.models.form_webhook import FormWebhookDelivery
 
 __all__ = [
     "Trek",
@@ -52,5 +53,6 @@ __all__ = [
     "MarketingSettings",
     "DepartureCity",
     "CityRoute",
+    "FormWebhookDelivery",
 ]
 

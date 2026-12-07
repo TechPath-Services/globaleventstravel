@@ -169,6 +169,11 @@ const jsonLd = siteGraphJsonLd({
     {siteConfig.widgetScript && <Fragment set:html={siteConfig.widgetScript} />}
   </head>
   <body class="min-h-screen flex flex-col bg-white overflow-x-hidden">
+    <script>
+      import { captureAttribution, getFormAttribution } from '@/lib/attribution';
+      captureAttribution();
+      window.__getFormAttribution = getFormAttribution;
+    </script>
     <Header siteConfig={siteConfig} headerVariant={headerVariant} />
     <main class="flex-grow min-w-0">
       <slot />

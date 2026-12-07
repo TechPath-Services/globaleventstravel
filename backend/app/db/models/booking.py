@@ -3,12 +3,15 @@ Booking model for trek reservations.
 """
 from datetime import datetime
 from typing import Optional
-from sqlalchemy import String, Integer, Text, DateTime, ForeignKey
+
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.db.base import Base
+from app.db.models.attribution import AttributionMixin
 
 
-class Booking(Base):
+class Booking(AttributionMixin, Base):
     """Booking model for trek reservations."""
     
     __tablename__ = "bookings"
@@ -41,4 +44,3 @@ class Booking(Base):
 
 # Import for type hints
 from app.db.models.trek import Trek
-

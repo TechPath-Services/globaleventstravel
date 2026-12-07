@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { getFormAttribution } from '@/lib/attribution';
 import { leadsApi } from '@/lib/api';
 import { track } from '@/lib/marketing/analytics';
 
@@ -108,6 +109,7 @@ export default function MarketingLeadForm({
         trek_name: trekName || chosen?.name,
         source,
         notes: noteParts.length ? noteParts.join(' | ').slice(0, 2000) : undefined,
+        ...getFormAttribution(),
       });
       track('lead_submit', { source, trek: slug });
       setDone(true);
