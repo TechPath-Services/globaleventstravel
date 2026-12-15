@@ -63,13 +63,13 @@ export default function ExpeditionSlider({ expeditions, comingSoon, showComingSo
   if (slides.length === 0) return null;
 
   return (
-    <section className="bg-[#112743] py-[74px] text-white" aria-roledescription="carousel" aria-label="Himalayan expeditions">
+    <section className="bg-secondary-900 py-[74px] text-white" aria-roledescription="carousel" aria-label="Himalayan expeditions">
       <div className="mx-auto w-full max-w-[1152px] px-4 sm:px-6 min-[1216px]:px-0">
         <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[1.6px] text-[#ffb245]">
+            <p className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[1.6px] text-primary-300">
               <span className="text-xs tracking-[1.2px]">04</span>
-              <span className="h-px w-5 bg-[#ffb245]" aria-hidden="true" />
+              <span className="h-px w-5 bg-primary-500" aria-hidden="true" />
               High-altitude adventures
             </p>
             <h2 className="mt-2 font-outfit text-[clamp(2rem,4vw,48px)] font-bold leading-tight tracking-[-0.03em] text-white">
@@ -95,7 +95,7 @@ export default function ExpeditionSlider({ expeditions, comingSoon, showComingSo
               style={
                 page === 0
                   ? { background: '#1c3653', borderColor: '#506681', color: '#91a6bf' }
-                  : { background: '#ffb245', borderColor: '#ffb245', color: '#112743' }
+                  : { background: '#F39C12', borderColor: '#F39C12', color: '#ffffff' }
               }
               onClick={() => go(page - 1)}
               disabled={page === 0}
@@ -109,7 +109,7 @@ export default function ExpeditionSlider({ expeditions, comingSoon, showComingSo
               style={
                 page >= maxIndex
                   ? { background: '#1c3653', borderColor: '#506681', color: '#91a6bf' }
-                  : { background: '#ffb245', borderColor: '#ffb245', color: '#112743' }
+                  : { background: '#F39C12', borderColor: '#F39C12', color: '#ffffff' }
               }
               onClick={() => go(page + 1)}
               disabled={page >= maxIndex}
@@ -122,7 +122,7 @@ export default function ExpeditionSlider({ expeditions, comingSoon, showComingSo
 
         <div
           ref={viewportRef}
-          className="overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffb245]"
+          className="overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
           tabIndex={0}
           onKeyDown={onKeyDown}
           onTouchStart={(event) => {
@@ -144,7 +144,7 @@ export default function ExpeditionSlider({ expeditions, comingSoon, showComingSo
               slide.kind === 'expedition' ? (
                 <article
                   key={slide.expedition.slug}
-                  className="w-full shrink-0 overflow-hidden rounded-[15px] bg-white text-[#11243a] md:w-[calc((100%-1.5rem)/2)]"
+                  className="w-full shrink-0 overflow-hidden rounded-[15px] bg-white text-secondary-700 md:w-[calc((100%-1.5rem)/2)]"
                   aria-roledescription="slide"
                 >
                   <a href={`/expeditions/${slide.expedition.slug}`} className="relative block h-[228px]">
@@ -162,7 +162,7 @@ export default function ExpeditionSlider({ expeditions, comingSoon, showComingSo
                       <div className="h-full w-full bg-[#0d2136]" />
                     )}
                     <span className="absolute inset-0 bg-gradient-to-b from-[#091d314f] via-transparent to-[#091d31d9]" />
-                    <span className="absolute left-4 top-4 rounded-lg bg-[#ffb245] px-2.5 py-1.5 text-[13px] font-semibold uppercase text-[#11243a]">
+                    <span className="absolute left-4 top-4 rounded-md bg-primary-500 px-2.5 py-1.5 text-[13px] font-bold uppercase tracking-wide text-white shadow-sm">
                       {slide.expedition.level}
                     </span>
                     <span className="absolute bottom-4 left-5 text-[13px] font-semibold text-white">
@@ -173,28 +173,28 @@ export default function ExpeditionSlider({ expeditions, comingSoon, showComingSo
                     <h3 className="font-outfit text-[28px] font-bold leading-8 tracking-[-0.5px]">
                       {slide.expedition.name}
                     </h3>
-                    <p className="mt-2 line-clamp-2 text-sm leading-[21px] text-[#526075]">
+                    <p className="mt-2 line-clamp-2 text-sm leading-[21px] text-neutral-500">
                       {slide.expedition.short_description}
                     </p>
-                    <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[#e5e9ee] pt-4 sm:grid-cols-4">
+                    <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-neutral-100 pt-4 sm:grid-cols-4">
                       <div>
-                        <dt className="text-[10px] font-semibold uppercase tracking-[1px] text-[#526075]">Duration</dt>
+                        <dt className="text-[10px] font-semibold uppercase tracking-[1px] text-neutral-500">Duration</dt>
                         <dd className="text-sm font-semibold">{slide.expedition.duration_days} days</dd>
                       </div>
                       <div>
-                        <dt className="text-[10px] font-semibold uppercase tracking-[1px] text-[#526075]">Summit</dt>
+                        <dt className="text-[10px] font-semibold uppercase tracking-[1px] text-neutral-500">Summit</dt>
                         <dd className="text-sm font-semibold">
                           {new Intl.NumberFormat('en-IN').format(slide.expedition.summit_altitude_m)} m
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[10px] font-semibold uppercase tracking-[1px] text-[#526075]">Group size</dt>
+                        <dt className="text-[10px] font-semibold uppercase tracking-[1px] text-neutral-500">Group size</dt>
                         <dd className="text-sm font-semibold">
                           {slide.expedition.group_size_min}–{slide.expedition.group_size_max}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[10px] font-semibold uppercase tracking-[1px] text-[#526075]">Rating</dt>
+                        <dt className="text-[10px] font-semibold uppercase tracking-[1px] text-neutral-500">Rating</dt>
                         <dd className="text-sm font-semibold">
                           {slide.expedition.review_count > 0
                             ? `${slide.expedition.rating.toFixed(1)} (${slide.expedition.review_count})`
@@ -202,16 +202,16 @@ export default function ExpeditionSlider({ expeditions, comingSoon, showComingSo
                         </dd>
                       </div>
                     </dl>
-                    <div className="mt-4 flex items-end justify-between border-t border-[#e5e9ee] pt-4">
+                    <div className="mt-4 flex items-end justify-between border-t border-neutral-100 pt-4">
                       <p>
-                        <span className="block text-[11px] font-medium text-[#526075]">Starting from</span>
+                        <span className="block text-[11px] font-medium text-neutral-500">Starting from</span>
                         <span className="font-outfit text-[25px] font-bold leading-7">
                           {formatInr(slide.expedition.price_from)}
                         </span>
                       </p>
                       <a
                         href={`/expeditions/${slide.expedition.slug}`}
-                        className="inline-flex items-center rounded-lg bg-[#ffb245] px-4 py-3 text-[13px] font-semibold text-[#11243a] hover:bg-[#f0a42a]"
+                        className="inline-flex items-center rounded-lg bg-primary-500 px-4 py-3 text-[13px] font-semibold text-white hover:bg-primary-600"
                       >
                         Apply Now <span aria-hidden="true" className="ml-1">↗</span>
                       </a>
@@ -221,10 +221,10 @@ export default function ExpeditionSlider({ expeditions, comingSoon, showComingSo
               ) : (
                 <article
                   key="coming-soon"
-                  className="flex w-full shrink-0 flex-col overflow-hidden rounded-[15px] bg-[#fdf8ec] text-[#11243a] md:w-[calc((100%-1.5rem)/2)]"
+                  className="flex w-full shrink-0 flex-col overflow-hidden rounded-[15px] bg-[#fdf8ec] text-secondary-700 md:w-[calc((100%-1.5rem)/2)]"
                   aria-roledescription="slide"
                 >
-                  <div className="relative h-[228px] bg-[#112743]">
+                  <div className="relative h-[228px] bg-secondary-900">
                     {slide.card.image_url && (
                       <img
                         src={slide.card.image_url}
@@ -237,13 +237,13 @@ export default function ExpeditionSlider({ expeditions, comingSoon, showComingSo
                       />
                     )}
                     <span className="absolute inset-0 bg-gradient-to-b from-[#1127437a] to-[#112743cc]" />
-                    <span className="absolute left-5 top-5 rounded-md bg-[#ffb245] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[1px] text-[#112743]">
+                    <span className="absolute left-5 top-5 rounded-md bg-primary-500 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[1px] text-white">
                       Coming soon
                     </span>
                   </div>
                   <div className="p-6">
                     <h3 className="font-outfit text-[28px] font-bold leading-8">{slide.card.title}</h3>
-                    <p className="mt-3 max-w-md text-[15px] leading-6 text-[#526075]">{slide.card.body}</p>
+                    <p className="mt-3 max-w-md text-[15px] leading-6 text-neutral-500">{slide.card.body}</p>
                   </div>
                 </article>
               ),

@@ -23,17 +23,17 @@ const { id, number, eyebrow, title, subtitle, ctaHref, ctaLabel, treks, backgrou
   <div class="mx-auto w-full max-w-[1152px] px-4 sm:px-6 min-[1216px]:px-0">
     <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p class="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[1.6px] text-[#925016]">
+        <p class="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[1.6px] text-primary-500">
           <span class="text-xs tracking-[1.2px]">{number}</span>
-          <span class="h-px w-5 bg-[#a9581b]" aria-hidden="true"></span>
+          <span class="h-px w-5 bg-primary-500" aria-hidden="true"></span>
           {eyebrow}
         </p>
-        <h2 class="mt-2 font-outfit text-[clamp(2rem,4vw,48px)] font-bold leading-[1.1] tracking-[-0.03em] text-[#11243a]">{title}</h2>
-        <p class="mt-2 max-w-xl text-base leading-6 text-[#4f5c6b]">{subtitle}</p>
+        <h2 class="mt-2 font-outfit text-[clamp(2rem,4vw,48px)] font-bold leading-[1.1] tracking-[-0.03em] text-secondary-700">{title}</h2>
+        <p class="mt-2 max-w-xl text-base leading-6 text-neutral-500">{subtitle}</p>
       </div>
       <a
         href={ctaHref}
-        class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg border border-[#b1bed0] px-4 text-[13px] font-semibold text-[#223e82] transition hover:border-[#223e82] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#223e82]"
+        class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg border border-secondary-600 px-4 text-[13px] font-semibold text-secondary-600 transition hover:bg-secondary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary-600"
       >
         {ctaLabel} <span aria-hidden="true" class="ml-1">→</span>
       </a>
@@ -43,7 +43,7 @@ const { id, number, eyebrow, title, subtitle, ctaHref, ctaLabel, treks, backgrou
       {treks.map((trek) => {
         const season = formatSeason(trek.best_season);
         return (
-          <article class="flex w-[273px] shrink-0 snap-start flex-col overflow-hidden rounded-[15px] border border-[#e5e1d7] bg-white md:w-auto">
+          <article class="flex w-[273px] shrink-0 snap-start flex-col overflow-hidden rounded-[15px] border border-neutral-200/80 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl md:w-auto">
             <a href={`/treks/${trek.slug}`} class="relative block text-inherit no-underline">
               {trek.image ? (
                 <img
@@ -56,52 +56,52 @@ const { id, number, eyebrow, title, subtitle, ctaHref, ctaLabel, treks, backgrou
                   class:list={['w-full object-cover', imageClass]}
                 />
               ) : (
-                <div class:list={['w-full bg-[#112743]', imageClass]} role="img" aria-label={trek.name}></div>
+                <div class:list={['w-full bg-secondary-900', imageClass]} role="img" aria-label={trek.name}></div>
               )}
-              <span class="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold tracking-wide text-[#11243a]">
+              <span class="absolute left-3 top-3 rounded-md bg-primary-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
                 {difficultyLabel(trek.difficulty)}
               </span>
               {showFlag && trek.best_seller && (
-                <span class="absolute right-3 top-3 rounded-full bg-[#ffb245] px-2.5 py-1 text-[10px] font-semibold text-[#11243a]">
+                <span class="absolute right-3 top-3 rounded-full bg-gradient-to-r from-amber-500 to-primary-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-md">
                   Best seller
                 </span>
               )}
             </a>
             <div class="flex flex-1 flex-col gap-3 p-4">
               <div>
-                <p class="text-[11px] font-medium text-[#4f5c6b]">{trek.location}</p>
-                <h3 class="mt-1 font-outfit text-[21px] font-bold leading-6 tracking-[-0.3px] text-[#11243a]">
-                  <a href={`/treks/${trek.slug}`} class="text-inherit no-underline hover:text-[#203d83]">{trek.name}</a>
+                <p class="text-[11px] font-medium text-neutral-500">{trek.location}</p>
+                <h3 class="mt-1 font-outfit text-[21px] font-bold leading-6 tracking-[-0.3px] text-secondary-700">
+                  <a href={`/treks/${trek.slug}`} class="text-inherit no-underline hover:text-primary-600">{trek.name}</a>
                 </h3>
               </div>
               {trek.short_description && (
-                <p class="line-clamp-2 min-h-[38px] text-[13px] leading-[19px] text-[#4f5c6b]">{trek.short_description}</p>
+                <p class="line-clamp-2 min-h-[38px] text-[13px] leading-[19px] text-neutral-500">{trek.short_description}</p>
               )}
-              <div class="mt-auto border-t border-[#e5e1d7] pt-3">
+              <div class="mt-auto border-t border-neutral-100 pt-3">
                 <dl class="grid grid-cols-3 gap-2">
                   <div>
-                    <dt class="text-[9px] font-semibold uppercase tracking-[0.65px] text-[#4f5c6b]">Duration</dt>
-                    <dd class="text-[13px] font-semibold text-[#11243a]">{trek.duration_days} days</dd>
+                    <dt class="text-[9px] font-semibold uppercase tracking-[0.65px] text-neutral-500">Duration</dt>
+                    <dd class="text-[13px] font-semibold text-secondary-700">{trek.duration_days} days</dd>
                   </div>
                   <div>
-                    <dt class="text-[9px] font-semibold uppercase tracking-[0.65px] text-[#4f5c6b]">Altitude</dt>
-                    <dd class="text-[13px] font-semibold text-[#11243a]">{formatAltitude(trek.max_altitude_m)}</dd>
+                    <dt class="text-[9px] font-semibold uppercase tracking-[0.65px] text-neutral-500">Altitude</dt>
+                    <dd class="text-[13px] font-semibold text-secondary-700">{formatAltitude(trek.max_altitude_m)}</dd>
                   </div>
                   <div>
-                    <dt class="text-[9px] font-semibold uppercase tracking-[0.65px] text-[#4f5c6b]">Distance</dt>
-                    <dd class="text-[13px] font-semibold text-[#11243a]">{formatDistance(trek.distance_km)}</dd>
+                    <dt class="text-[9px] font-semibold uppercase tracking-[0.65px] text-neutral-500">Distance</dt>
+                    <dd class="text-[13px] font-semibold text-secondary-700">{formatDistance(trek.distance_km)}</dd>
                   </div>
                 </dl>
-                {season && <p class="mt-2 text-[11px] font-medium text-[#4f5c6b]">Best: {season}</p>}
+                {season && <p class="mt-2 text-[11px] font-medium text-neutral-500">Best: {season}</p>}
               </div>
-              <div class="flex items-end justify-between border-t border-[#e5e1d7] pt-3">
+              <div class="flex items-end justify-between border-t border-neutral-100 pt-3">
                 <p>
-                  <span class="block text-[10px] font-medium text-[#4f5c6b]">From / person</span>
-                  <span class="font-outfit text-[22px] font-bold leading-6 text-[#11243a]">{formatInr(trek.price_from)}</span>
+                  <span class="block text-[10px] font-medium text-neutral-500">From / person</span>
+                  <span class="font-outfit text-[22px] font-bold leading-6 text-secondary-700">{formatInr(trek.price_from)}</span>
                 </p>
                 <a
                   href={`/treks/${trek.slug}`}
-                  class="inline-flex items-center rounded-md bg-[#fff0d8] px-2.5 py-2 text-[10px] font-semibold text-[#613809] transition hover:bg-[#ffe3b8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#613809]"
+                  class="inline-flex items-center rounded-md bg-primary-500 px-2.5 py-2 text-[10px] font-semibold text-white shadow-md shadow-primary-500/30 transition hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 >
                   View Trek <span aria-hidden="true" class="ml-1">↗</span>
                 </a>

@@ -135,8 +135,8 @@ export default function LeadCaptureForm({
   };
 
   const inputBase =
-    'w-full h-10 pl-10 pr-3 border rounded-md text-[13px] text-[#11243a] placeholder-[#526075] transition-colors focus:outline-none focus:ring-2 focus:ring-[#ffb245]/40';
-  const inputOk = 'border-[#dbe1e7] bg-[#f8f9fb] focus:border-[#ffb245]';
+    'w-full h-10 pl-10 pr-3 border rounded-md text-[13px] text-secondary-700 placeholder-neutral-500 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500/40';
+  const inputOk = 'border-[#dbe1e7] bg-[#f8f9fb] focus:border-primary-500';
   const inputErr = 'border-red-400 bg-red-50';
 
   if (isSuccess) {
@@ -164,8 +164,8 @@ export default function LeadCaptureForm({
   return (
     <div id="trek-guide" className="rounded-[20px] bg-white px-6 py-[26px] shadow-[0_18px_38px_0_#0615273d]">
       <div className="mb-3 text-left">
-        <h2 className="font-outfit text-[25px] leading-[30px] tracking-[-0.35px] text-[#11243a]">{formTitle}</h2>
-        <p className="mt-1 text-[13px] text-[#526075]">{formSubtitle}</p>
+        <h2 className="font-outfit text-[25px] leading-[30px] tracking-[-0.35px] text-secondary-700">{formTitle}</h2>
+        <p className="mt-1 text-[13px] text-neutral-500">{formSubtitle}</p>
       </div>
 
       <div className="mb-5">
@@ -177,7 +177,7 @@ export default function LeadCaptureForm({
         </div>
         <div className="h-1 overflow-hidden rounded-sm bg-[#ebedf1]" role="progressbar" aria-valuemin={0} aria-valuemax={fieldsToFill} aria-valuenow={filledFields} aria-label="Required fields completed">
           <div
-            className="h-full rounded-full bg-[#ffb245] transition-all duration-300 ease-out"
+            className="h-full rounded-full bg-primary-500 transition-all duration-300 ease-out"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -185,7 +185,7 @@ export default function LeadCaptureForm({
 
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div>
-          <label htmlFor="lead-name" className="mb-1 block text-xs font-semibold text-[#11243a]">
+          <label htmlFor="lead-name" className="mb-1 block text-xs font-semibold text-secondary-700">
             Your Name
           </label>
           <div className="relative">
@@ -210,7 +210,7 @@ export default function LeadCaptureForm({
         </div>
 
         <div>
-          <label htmlFor="lead-email" className="mb-1 block text-xs font-semibold text-[#11243a]">
+          <label htmlFor="lead-email" className="mb-1 block text-xs font-semibold text-secondary-700">
             Email Address {isMinimal && <span className="text-gray-400 font-normal">(optional)</span>}
           </label>
           <div className="relative">
@@ -232,7 +232,7 @@ export default function LeadCaptureForm({
         </div>
 
         <div>
-          <label htmlFor="lead-whatsapp" className="mb-1 block text-xs font-semibold text-[#11243a]">
+          <label htmlFor="lead-whatsapp" className="mb-1 block text-xs font-semibold text-secondary-700">
             WhatsApp Number
           </label>
           <div className="relative">
@@ -257,7 +257,7 @@ export default function LeadCaptureForm({
         </div>
 
         <div>
-          <label htmlFor="lead-trek" className="mb-1 block text-xs font-semibold text-[#11243a]">
+          <label htmlFor="lead-trek" className="mb-1 block text-xs font-semibold text-secondary-700">
             Interested Trek
           </label>
           <div className="relative">
@@ -288,7 +288,7 @@ export default function LeadCaptureForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-1 flex h-[50px] w-full items-center justify-center gap-2 rounded-lg bg-[#ffb245] px-5 text-sm font-semibold text-[#11243a] transition hover:bg-[#f0a42a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#11243a] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+          className="mt-1 flex h-[50px] w-full items-center justify-center gap-2 rounded-lg bg-primary-500 px-5 text-sm font-semibold text-white transition hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {isSubmitting ? (
             <>

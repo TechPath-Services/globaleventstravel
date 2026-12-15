@@ -14,11 +14,11 @@ const { cta, imageSrc } = Astro.props;
     <img src={imageSrc} alt="" width="1920" height="1080" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" />
     <div class="absolute inset-0 bg-gradient-to-r from-[#0c2037e8] via-[#142e50b8] to-[#0d233bc2]"></div>
     <div class="relative max-w-[610px]">
-      <p class="text-[11px] font-bold uppercase tracking-[2px] text-[#ffb245]">Plan your next trek</p>
+      <p class="text-[11px] font-bold uppercase tracking-[2px] text-primary-300">Plan your next trek</p>
       <h2 class="mt-3 font-outfit text-[clamp(2rem,4vw,48px)] font-bold leading-tight tracking-[-0.03em] text-white">{cta.title}</h2>
       <p class="mt-3 text-base leading-6 text-[#ebf2fc]">{cta.subtitle}</p>
       <div class="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
-        <a href={cta.primary_url} class="inline-flex items-center justify-center rounded-lg bg-[#ffb245] px-4 py-3 text-[13px] font-semibold text-[#11243a] hover:bg-[#f0a42a]">
+        <a href={cta.primary_url} class="inline-flex items-center justify-center rounded-lg bg-primary-500 px-4 py-3 text-[13px] font-semibold text-white hover:bg-primary-600">
           {cta.primary_label} <span aria-hidden="true" class="ml-1">→</span>
         </a>
         <a href={cta.secondary_url} class="inline-flex items-center justify-center rounded-lg border border-[#aebfdfb3] px-4 py-3 text-[13px] font-semibold text-white hover:bg-white/10">
