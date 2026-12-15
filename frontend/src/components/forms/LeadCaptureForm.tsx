@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { getFormAttribution } from '@/lib/attribution';
 import { leadsApi, type LeadData } from '@/lib/api';
-import { useTrekOptions } from '@/lib/useTrekOptions';
+import { useTrekOptions, type TrekOption } from '@/lib/useTrekOptions';
 import { LEAD_FORM_CONFIG } from '@/lib/constants';
 
 interface FormData {
@@ -25,6 +25,7 @@ interface LeadCaptureFormProps {
   ctaText?: string;
   privacyText?: string;
   successMessage?: string;
+  trekOptions?: TrekOption[];
 }
 
 export default function LeadCaptureForm({
@@ -34,8 +35,11 @@ export default function LeadCaptureForm({
   ctaText = LEAD_FORM_CONFIG.ctaText,
   privacyText = LEAD_FORM_CONFIG.privacyText,
   successMessage = LEAD_FORM_CONFIG.successMessage,
+  trekOptions: providedOptions,
 }: LeadCaptureFormProps) {
-  const { trekOptions, loading: trekLoading } = useTrekOptions();
+  const fetched = useTrekOptions(!providedOptions?.length);
+  const trekOptions = providedOptions?.length ? providedOptions : fetched.trekOptions;
+  const trekLoading = providedOptions?.length ? false : fetched.loading;
   const isMinimal = variant === 'minimal';
   const [formData, setFormData] = useState<FormData>({
     name: '',
@@ -131,13 +135,13 @@ export default function LeadCaptureForm({
   };
 
   const inputBase =
-    'w-full pl-11 pr-4 py-2.5 border rounded-xl text-gray-900 placeholder-gray-400 transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500/20';
-  const inputOk = 'border-gray-200 focus:border-orange-500 bg-white';
+    'w-full h-10 pl-10 pr-3 border rounded-md text-[13px] text-[#11243a] placeholder-[#526075] transition-colors focus:outline-none focus:ring-2 focus:ring-[#ffb245]/40';
+  const inputOk = 'border-[#dbe1e7] bg-[#f8f9fb] focus:border-[#ffb245]';
   const inputErr = 'border-red-400 bg-red-50';
 
   if (isSuccess) {
     return (
-      <div className="bg-white rounded-2xl p-7 shadow-2xl shadow-black/20 border border-white/40">
+      <div className="rounded-[20px] bg-white p-6 shadow-[0_18px_38px_0_#0615273d]">
         <div className="text-center py-6">
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -158,22 +162,22 @@ export default function LeadCaptureForm({
   }
 
   return (
-    <div className="bg-white rounded-2xl p-6 sm:p-7 shadow-2xl shadow-black/20 border border-white/40">
-      <div className="text-center mb-5">
-        <h3 className="text-xl font-bold text-gray-900 mb-1">{formTitle}</h3>
-        <p className="text-sm text-gray-500">{formSubtitle}</p>
+    <div id="trek-guide" className="rounded-[20px] bg-white px-6 py-[26px] shadow-[0_18px_38px_0_#0615273d]">
+      <div className="mb-3 text-left">
+        <h2 className="font-outfit text-[25px] leading-[30px] tracking-[-0.35px] text-[#11243a]">{formTitle}</h2>
+        <p className="mt-1 text-[13px] text-[#526075]">{formSubtitle}</p>
       </div>
 
       <div className="mb-5">
         <div className="flex justify-between text-xs text-gray-500 mb-1.5">
           <span>Completion</span>
           <span>
-            {filledFields}/{fieldsToFill} fields
+            {filledFields} / {fieldsToFill} fields
           </span>
         </div>
-        <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+        <div className="h-1 overflow-hidden rounded-sm bg-[#ebedf1]" role="progressbar" aria-valuemin={0} aria-valuemax={fieldsToFill} aria-valuenow={filledFields} aria-label="Required fields completed">
           <div
-            className="h-full bg-gradient-to-r from-orange-500 to-orange-400 transition-all duration-300 ease-out rounded-full"
+            className="h-full rounded-full bg-[#ffb245] transition-all duration-300 ease-out"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -181,7 +185,7 @@ export default function LeadCaptureForm({
 
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div>
-          <label htmlFor="lead-name" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="lead-name" className="mb-1 block text-xs font-semibold text-[#11243a]">
             Your Name
           </label>
           <div className="relative">
@@ -196,14 +200,17 @@ export default function LeadCaptureForm({
               value={formData.name}
               onChange={(e) => handleChange('name', e.target.value)}
               placeholder="Enter your name"
+              autoComplete="name"
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? 'lead-name-error' : undefined}
               className={`${inputBase} ${errors.name ? inputErr : inputOk}`}
             />
           </div>
-          {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name}</p>}
+          {errors.name && <p id="lead-name-error" className="mt-1 text-xs text-red-600">{errors.name}</p>}
         </div>
 
         <div>
-          <label htmlFor="lead-email" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="lead-email" className="mb-1 block text-xs font-semibold text-[#11243a]">
             Email Address {isMinimal && <span className="text-gray-400 font-normal">(optional)</span>}
           </label>
           <div className="relative">
@@ -225,7 +232,7 @@ export default function LeadCaptureForm({
         </div>
 
         <div>
-          <label htmlFor="lead-whatsapp" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="lead-whatsapp" className="mb-1 block text-xs font-semibold text-[#11243a]">
             WhatsApp Number
           </label>
           <div className="relative">
@@ -250,7 +257,7 @@ export default function LeadCaptureForm({
         </div>
 
         <div>
-          <label htmlFor="lead-trek" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="lead-trek" className="mb-1 block text-xs font-semibold text-[#11243a]">
             Interested Trek
           </label>
           <div className="relative">
@@ -281,7 +288,7 @@ export default function LeadCaptureForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full mt-1 py-3.5 px-6 bg-primary-500 hover:bg-primary-600 text-white font-semibold rounded-xl shadow-lg shadow-orange-500/30 transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:-translate-y-0.5"
+          className="mt-1 flex h-[50px] w-full items-center justify-center gap-2 rounded-lg bg-[#ffb245] px-5 text-sm font-semibold text-[#11243a] transition hover:bg-[#f0a42a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#11243a] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
         >
           {isSubmitting ? (
             <>

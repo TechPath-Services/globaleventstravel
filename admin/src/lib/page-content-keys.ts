@@ -243,6 +243,16 @@ export const SECTION_KEYS_BY_PAGE: Record<ContentPage, SectionKeyOption[]> = {
         display_order: 3,
       },
     },
+    {
+      value: "expeditions_coming_soon",
+      label: "Expeditions coming soon",
+      hint: "Card shown when the homepage expedition count is odd or under 3",
+      defaults: {
+        title: "More Expeditions Coming Soon",
+        subtitle: "More summits are being added. Stay tuned for announcements.",
+        display_order: 4,
+      },
+    },
   ],
   treks: [
     {

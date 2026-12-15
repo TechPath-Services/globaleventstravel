@@ -99,6 +99,8 @@ export function TrekForm({ trek, onSubmit, isLoading, mode }: TrekFormProps) {
       gallery: trek?.gallery || [],
       status: trek?.status || "draft",
       featured: trek?.featured || false,
+      best_seller: trek?.best_seller || false,
+      display_order: trek?.display_order || 0,
       location: trek?.location || "",
       start_point: trek?.start_point || "",
       end_point: trek?.end_point || "",
@@ -497,7 +499,7 @@ export function TrekForm({ trek, onSubmit, isLoading, mode }: TrekFormProps) {
                 </FormField>
               </div>
 
-              <div className="flex items-center space-x-4">
+              <div className="flex flex-wrap items-end gap-6">
                 <FormField
                   label="Featured Trek"
                   hint="Highlight this trek in featured sections"
@@ -512,6 +514,28 @@ export function TrekForm({ trek, onSubmit, isLoading, mode }: TrekFormProps) {
                       />
                     )}
                   />
+                </FormField>
+                <FormField
+                  label="Best seller"
+                  hint="Shows the Best Seller badge on homepage cards"
+                >
+                  <Controller
+                    control={control}
+                    name="best_seller"
+                    render={({ field }) => (
+                      <Switch
+                        checked={field.value}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  />
+                </FormField>
+                <FormField
+                  label="Display order"
+                  hint="Lower numbers appear first"
+                  error={errors.display_order?.message}
+                >
+                  <Input type="number" min={0} {...register("display_order", { valueAsNumber: true })} />
                 </FormField>
               </div>
             </CardContent>

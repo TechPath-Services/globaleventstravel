@@ -15,6 +15,7 @@ from app.core.auth import get_current_admin_user
 from app.core.deps import get_db
 from app.crud.departure_city import departure_city_crud
 from app.db.models.marketing import DepartureCity
+from app.db.models.trek import Trek
 from app.db.models.user import User
 from app.models.marketing import (
     CityPageRules,
@@ -97,6 +98,14 @@ def _context(db: Session):
     return rules, marketing_service.published_pickup_bases(db), date.today()
 
 
+def _ensure_featured_trek(db: Session, trek_id: int | None) -> None:
+    if trek_id is None:
+        return
+    exists = db.query(Trek.id).filter(Trek.id == trek_id).first()
+    if exists is None:
+        raise HTTPException(status_code=400, detail="Featured trek was not found")
+
+
 def _ensure_publishable(db: Session, city: DepartureCity) -> None:
     """Raise 422 (after rolling back pending changes) if a published city fails the gate."""
     if not city.is_published:
@@ -156,6 +165,7 @@ def create_city(
     """Admin: create a departure city with its routes."""
     if departure_city_crud.get_by_slug(db, city_in.slug):
         raise HTTPException(status_code=400, detail="A city with this slug already exists")
+    _ensure_featured_trek(db, city_in.featured_trek_id)
     city = departure_city_crud.build(city_in)
     _ensure_publishable(db, city)
     db.add(city)
@@ -180,6 +190,8 @@ def update_city(
         existing = departure_city_crud.get_by_slug(db, city_in.slug)
         if existing and existing.id != city.id:
             raise HTTPException(status_code=400, detail="A city with this slug already exists")
+    if "featured_trek_id" in city_in.model_fields_set:
+        _ensure_featured_trek(db, city_in.featured_trek_id)
     departure_city_crud.apply_update(city, city_in)
     _ensure_publishable(db, city)
     db.commit()

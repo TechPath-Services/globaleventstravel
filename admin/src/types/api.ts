@@ -236,6 +236,8 @@ export interface Trek {
   gallery?: string[];
   status: TrekStatus;
   featured: boolean;
+  best_seller?: boolean;
+  display_order?: number;
   location: string;
   start_point?: string;
   end_point?: string;
@@ -300,6 +302,8 @@ export interface TrekCreate {
   gallery?: string[];
   status?: TrekStatus;
   featured?: boolean;
+  best_seller?: boolean;
+  display_order?: number;
   location: string;
   start_point?: string;
   end_point?: string;

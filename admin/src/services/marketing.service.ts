@@ -146,6 +146,9 @@ export interface DepartureCity {
   last_verified: string | null;
   verified_by: string | null;
   is_published: boolean;
+  featured_trek_id?: number | null;
+  route_stops?: string[];
+  travel_note?: string | null;
   is_stale: boolean;
   bases: string[];
   quality_issues: string[];
@@ -169,6 +172,9 @@ export interface DepartureCityPayload {
   last_verified: string | null;
   verified_by: string | null;
   is_published: boolean;
+  featured_trek_id?: number | null;
+  route_stops?: string[];
+  travel_note?: string | null;
   routes: CityRoute[];
 }
 
