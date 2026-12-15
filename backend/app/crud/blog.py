@@ -89,12 +89,22 @@ class CRUDBlogCategory(CRUDBase[BlogCategory, BlogCategoryCreate, BlogCategoryUp
         db: Session,
         active_only: bool = False
     ) -> List[Dict[str, Any]]:
-        """Get all categories with post counts."""
+        """Get all categories with post counts.
+
+        One grouped outer-join query (no per-category lookups). Only published
+        posts that the public site actually lists are counted, so the number
+        matches the category listing.
+        """
+        published_post = (
+            (BlogPost.category_id == BlogCategory.id)
+            & (BlogPost.status == "published")
+            & BlogPost.slug.notin_(REDIRECTED_BLOG_SLUGS)
+        )
         query = db.query(
             BlogCategory,
             func.count(BlogPost.id).label('post_count')
         ).outerjoin(
-            BlogPost, BlogPost.category_id == BlogCategory.id
+            BlogPost, published_post
         ).group_by(BlogCategory.id)
         
         if active_only:

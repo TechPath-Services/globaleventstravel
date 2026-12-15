@@ -55,6 +55,14 @@ export function indexDirectiveForUrl(url: URL): IndexDirective {
   if (path === '/tools/trek-budget-calculator' && hasNonTrackingParam(params)) {
     return { robots: 'noindex,follow', canonicalPath: '/tools/trek-budget-calculator' };
   }
+  // Blog category pages (/blog/category/{slug}) are indexable landing pages;
+  // their paginated or searched variants are not.
+  if (path.startsWith('/blog/category/')) {
+    if (hasAnyParam(params, ['page', 'search'])) {
+      return { robots: 'noindex,follow', canonicalPath: path };
+    }
+    return { canonicalPath: path };
+  }
   // WordPress-style site search. This site has no `?s=` handler.
   if (path === '/' && params.has('s')) {
     return { robots: 'noindex,follow', canonicalPath: '/' };
