@@ -141,6 +141,8 @@ export const trekSchema = z.object({
   gallery: z.array(z.string().url("Invalid gallery image URL")).optional(),
   status: z.enum(["draft", "published", "archived", "seasonal"]),
   featured: z.boolean().default(false),
+  best_seller: z.boolean().default(false),
+  display_order: z.number().int().min(0).default(0),
   location: z.string().min(1, "Location is required"),
   start_point: z.string().max(120, "Start point is too long").optional().or(z.literal("")),
   end_point: z.string().max(120, "End point is too long").optional().or(z.literal("")),
@@ -233,6 +235,9 @@ export const departureCitySchema = z.object({
   last_verified: z.string().optional().or(z.literal("")),
   verified_by: z.string().max(120).optional().or(z.literal("")),
   is_published: z.boolean(),
+  featured_trek_id: z.string().optional().or(z.literal("")),
+  route_stops_text: z.string().optional().or(z.literal("")),
+  travel_note: z.string().max(2000).optional().or(z.literal("")),
   routes: z.array(cityRouteSchema),
 });
 

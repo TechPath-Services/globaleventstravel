@@ -1,0 +1,91 @@
+---
+import LeadCaptureForm from '@/components/forms/LeadCaptureForm';
+import type { HomePayload } from '@/lib/home';
+import { heroImageAttrs } from '@/lib/seo/images';
+
+interface Props {
+  hero: HomePayload['hero'] | null;
+  imageSrc: string;
+}
+
+const { hero, imageSrc } = Astro.props;
+const image = heroImageAttrs(imageSrc, { width: 1920, height: 1080 });
+const badge = hero?.badge || 'Now booking for the 2026 season';
+const title = hero?.title?.trim() || '';
+const subtitle =
+  hero?.subtitle?.trim() ||
+  'Book trusted Himalayan treks with expert guides, personalized itineraries and unforgettable mountain experiences.';
+const lead = hero?.lead_form;
+const trekOptions = [
+  { value: '', label: 'Select a Trek' },
+  ...(hero?.trek_options ?? []).map((trek) => ({ value: trek.slug, label: trek.name })),
+  { value: 'custom', label: 'Custom Trek / Not Sure' },
+];
+---
+
+<section class="relative isolate min-h-[646px] overflow-hidden bg-[#102744] text-white">
+  <img
+    src={image.src}
+    srcset={image.srcset}
+    sizes={image.sizes}
+    width={image.width}
+    height={image.height}
+    alt=""
+    class="absolute inset-0 h-full w-full object-cover"
+    loading={image.loading}
+    fetchpriority={image.fetchpriority}
+    decoding={image.decoding}
+  />
+  <div
+    class="absolute inset-0"
+    style="background: linear-gradient(180deg, rgba(12,33,53,.01) 0%, rgba(11,32,52,.03) 55%, rgba(8,30,51,.55) 100%), linear-gradient(90deg, rgba(8,29,52,.98) 0%, rgba(16,39,68,.83) 32%, rgba(23,52,81,.26) 62%, rgba(19,38,63,.28) 100%);"
+  ></div>
+
+  <div class="relative mx-auto flex w-full max-w-[1152px] flex-col gap-10 px-4 py-12 sm:px-6 lg:min-h-[646px] lg:flex-row lg:items-center lg:justify-between lg:py-0">
+    <div class="max-w-[674px]">
+      <p class="inline-flex items-center gap-2 rounded-full border border-[#afc4e154] bg-[#112743cc] px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[1.3px]">
+        <span class="h-1.5 w-1.5 rounded-full bg-[#ffb245]" aria-hidden="true"></span>
+        {badge}
+      </p>
+      <h1 class="mt-6 font-outfit text-[clamp(2.6rem,6vw,81px)] font-bold leading-[0.94] tracking-[-0.04em] text-white">
+        {title ? (
+          title
+        ) : (
+          <>
+            Find your trek in<br />
+            <span class="text-[#ffb245]">the Himalayas</span>
+          </>
+        )}
+      </h1>
+      <p class="mt-6 max-w-[520px] text-lg leading-7 text-[#ebf2fc]">{subtitle}</p>
+      <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+        <a
+          href={hero?.primary_cta_url || '/treks'}
+          class="inline-flex h-[50px] items-center justify-center rounded-lg bg-[#ffb245] px-5 text-sm font-semibold text-[#11243a] transition hover:bg-[#f0a42a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#102744]"
+        >
+          {hero?.primary_cta_label || 'Explore Treks'}
+          <span aria-hidden="true" class="ml-2">→</span>
+        </a>
+        <a
+          href={hero?.secondary_cta_url || '#trek-guide'}
+          class="inline-flex h-[50px] items-center justify-center rounded-lg border border-[#d4dfeea6] px-5 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffb245] focus-visible:ring-offset-2 focus-visible:ring-offset-[#102744]"
+        >
+          {hero?.secondary_cta_label || 'Get Free Itinerary on WhatsApp'}
+        </a>
+      </div>
+    </div>
+
+    <div class="w-full max-w-[384px] shrink-0">
+      <LeadCaptureForm
+        client:idle
+        variant="minimal"
+        formTitle={lead?.title}
+        formSubtitle={lead?.subtitle}
+        ctaText={lead?.cta_text}
+        privacyText={lead?.privacy_text}
+        successMessage={lead?.success_message}
+        trekOptions={hero ? trekOptions : undefined}
+      />
+    </div>
+  </div>
+</section>
