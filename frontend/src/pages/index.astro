@@ -83,7 +83,7 @@ const ctaImage = home?.cta.image_url || imageSrc;
     />
   )}
 
-  {home && home.reviews.items.length > 0 && (
+  {home && (home.reviews.items.length > 0 || home.reviews.average_rating != null || home.reviews.total_reviews > 0) && (
     <ReviewsPeek client:visible reviews={home.reviews} />
   )}
 

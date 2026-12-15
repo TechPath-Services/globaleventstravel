@@ -7,13 +7,11 @@ galleries and batches are not loaded.
 import json
 from typing import Iterable, List, Optional, Sequence
 
-from sqlalchemy import case, func
 from sqlalchemy.orm import Session, load_only, selectinload
 
 from app.core.config import get_settings
+from app.crud.google_review import get_reviews_with_meta
 from app.db.models.expedition import Expedition
-from app.db.models.google_review import GoogleReview
-from app.db.models.google_reviews_meta import GoogleReviewsMeta
 from app.db.models.marketing import DepartureCity
 from app.db.models.page_content import PageSection
 from app.db.models.trek import Trek
@@ -41,6 +39,8 @@ FEATURED_LIMIT = 4
 DESTINATION_LIMIT = 4
 EXPEDITION_LIMIT = 12
 REVIEW_LIMIT = 8
+# Same figure the live GoogleReviews section renders. It is not derived from synced rows.
+LIVE_WOULD_RECOMMEND_PCT = 98
 CITY_LISTING_MAX = 60
 
 COMING_SOON_TITLE = "More Expeditions Coming Soon"
@@ -400,65 +400,38 @@ def _cta(sections: dict, hero_image: Optional[str]) -> HomeCta:
 
 
 def _reviews(db: Session) -> HomeReviews:
+    """Same payload as GET /google-reviews: place summary plus synced review rows.
+
+    Rating and total come from GoogleReviewsMeta (Places API `rating` and
+    `user_ratings_total`). They are not counted from the five synced reviews.
+    "Would Recommend" is the same constant the live section renders.
+    """
     settings = get_settings()
-    place_id = settings.GOOGLE_REVIEWS_PLACE_ID or None
-    review_filters = []
-    meta_filters = []
-    if place_id:
-        review_filters.append(GoogleReview.place_id == place_id)
-        meta_filters.append(GoogleReviewsMeta.place_id == place_id)
-    rows = (
-        db.query(GoogleReview)
-        .filter(*review_filters)
-        .order_by(GoogleReview.review_time.desc(), GoogleReview.id.desc())
-        .limit(REVIEW_LIMIT)
-        .all()
-    )
-    stored_count, recommended = (
-        db.query(
-            func.count(GoogleReview.id),
-            func.coalesce(func.sum(case((GoogleReview.rating >= 4, 1), else_=0)), 0),
-        )
-        .filter(*review_filters)
-        .one()
-    )
-    meta = (
-        db.query(GoogleReviewsMeta)
-        .filter(*meta_filters)
-        .order_by(GoogleReviewsMeta.id.desc())
-        .first()
-    )
+    place_id = settings.GOOGLE_REVIEWS_PLACE_ID
+    loaded = get_reviews_with_meta(db, place_id)
+    if loaded is None:
+        return HomeReviews()
     items = [
         HomeReview(
             author_name=row.author_name,
             initial=(row.author_name or "?").strip()[:1].upper() or "?",
             rating=float(row.rating),
-            text=row.text,
+            text=row.text or "",
             relative_time=row.relative_time_description,
         )
-        for row in rows
-        if (row.text or "").strip()
+        for row in loaded.reviews[:REVIEW_LIMIT]
     ]
-    average = meta.rating if meta and meta.rating is not None else None
-    total = (
-        meta.user_ratings_total
-        if meta and meta.user_ratings_total is not None
-        else int(stored_count or 0)
-    )
-    if average is None and rows:
-        average = round(sum(row.rating for row in rows) / len(rows), 2)
-    recommend_pct = None
-    if stored_count:
-        recommend_pct = round(100 * int(recommended) / int(stored_count))
+    has_summary = loaded.rating is not None or loaded.user_ratings_total is not None
+    has_data = bool(items) or has_summary
     review_url = None
-    if place_id and (items or (meta and meta.rating is not None)):
+    if has_data and place_id:
         review_url = f"https://search.google.com/local/writereview?placeid={place_id}"
     return HomeReviews(
         items=items,
-        average_rating=float(average) if average is not None else None,
-        total_reviews=int(total or 0),
-        recommend_pct=recommend_pct,
-        google_review_url=review_url if items else None,
+        average_rating=float(loaded.rating) if loaded.rating is not None else None,
+        total_reviews=int(loaded.user_ratings_total or 0),
+        recommend_pct=LIVE_WOULD_RECOMMEND_PCT if has_data else None,
+        google_review_url=review_url,
     )
 
 

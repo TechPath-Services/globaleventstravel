@@ -111,33 +111,37 @@ export default function ReviewsPeek({ reviews }: Props) {
           )}
         </div>
 
-        <div
-          ref={scroller}
-          className="no-scrollbar mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-1 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f3c88]"
-          tabIndex={0}
-          role="region"
-          aria-label="Google reviews"
-          onScroll={onScroll}
-          onKeyDown={onKeyDown}
-        >
-          {items.map((review) => (
-            <ReviewCard key={`${review.author_name}-${review.relative_time}`} review={review} />
-          ))}
-        </div>
+        {items.length > 0 && (
+          <>
+            <div
+              ref={scroller}
+              className="no-scrollbar mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-1 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1f3c88]"
+              tabIndex={0}
+              role="region"
+              aria-label="Google reviews"
+              onScroll={onScroll}
+              onKeyDown={onKeyDown}
+            >
+              {items.map((review, index) => (
+                <ReviewCard key={`${review.author_name}-${review.relative_time}-${index}`} review={review} />
+              ))}
+            </div>
 
-        <div className="mt-5 flex justify-center gap-2" role="tablist" aria-label="Review pages">
-          {items.map((review, index) => (
-            <button
-              key={`${review.author_name}-dot-${index}`}
-              type="button"
-              role="tab"
-              aria-selected={index === active}
-              aria-label={`Show review ${index + 1} of ${items.length}`}
-              className={index === active ? 'h-1.5 w-7 rounded-full bg-[#f99e13]' : 'h-1.5 w-1.5 rounded-full bg-[#a1adb6]'}
-              onClick={() => scrollToIndex(index)}
-            />
-          ))}
-        </div>
+            <div className="mt-5 flex justify-center gap-2" role="tablist" aria-label="Review pages">
+              {items.map((review, index) => (
+                <button
+                  key={`${review.author_name}-dot-${index}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === active}
+                  aria-label={`Show review ${index + 1} of ${items.length}`}
+                  className={index === active ? 'h-1.5 w-7 rounded-full bg-[#f99e13]' : 'h-1.5 w-1.5 rounded-full bg-[#a1adb6]'}
+                  onClick={() => scrollToIndex(index)}
+                />
+              ))}
+            </div>
+          </>
+        )}
 
         <div className="mt-6 grid gap-4 rounded-[14px] border border-[#d6dee3] bg-white px-4 py-5 sm:grid-cols-2 lg:grid-cols-4">
           <div>
@@ -153,12 +157,10 @@ export default function ReviewsPeek({ reviews }: Props) {
             </p>
             <p className="text-xs text-[#4f5d6c]">Total Reviews</p>
           </div>
-          {reviews.recommend_pct != null && (
-            <div>
-              <p className="font-outfit text-[31px] font-bold leading-9 text-[#1f3c88]">{reviews.recommend_pct}%</p>
-              <p className="text-xs text-[#4f5d6c]">Rated 4 or 5</p>
-            </div>
-          )}
+          <div>
+            <p className="font-outfit text-[31px] font-bold leading-9 text-[#1f3c88]">{reviews.recommend_pct ?? 98}%</p>
+            <p className="text-xs text-[#4f5d6c]">Would Recommend</p>
+          </div>
           {reviews.google_review_url && (
             <a
               href={reviews.google_review_url}

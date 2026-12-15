@@ -186,8 +186,8 @@ def test_home_uses_database_cards_not_design_samples(client, db, make_trek, admi
         GoogleReviewsMeta(
             place_id=place_id,
             place_name="Global Events Travels",
-            rating=4.6,
-            user_ratings_total=40,
+            rating=4.8,
+            user_ratings_total=1514,
         )
     )
     db.commit()
@@ -231,9 +231,10 @@ def test_home_uses_database_cards_not_design_samples(client, db, make_trek, admi
         "Asha Negi",
         "Sample Person",
     ]
-    assert body["reviews"]["recommend_pct"] == 50
-    assert body["reviews"]["total_reviews"] == 40
-    assert body["reviews"]["average_rating"] == 4.6
+    # Place summary wins over the two synced rows (ratings 5 and 2). 98% is the live constant.
+    assert body["reviews"]["recommend_pct"] == 98
+    assert body["reviews"]["total_reviews"] == 1514
+    assert body["reviews"]["average_rating"] == 4.8
     assert "Padmaja" not in response.text
 
     cached_queries, cached = _count(lambda: client.get("/api/v1/home"))
@@ -252,7 +253,7 @@ def test_home_uses_database_cards_not_design_samples(client, db, make_trek, admi
     missing = client.get("/api/v1/home/cities/no-such-city")
     assert missing.status_code == 404
 
-    # Measured on this fixture: GET /home is 8 SQL statements and about 3.7 KB.
+    # Measured on this fixture: GET /home is 7 SQL statements and about 3.7 KB.
     # The six calls the previous homepage made are 9 statements and about 2.8 KB,
     # and they still omit cities, destinations and the form's trek options.
     clear_public_cache()
@@ -270,14 +271,34 @@ def test_home_uses_database_cards_not_design_samples(client, db, make_trek, admi
 
     legacy_queries, legacy_responses = _count(legacy_calls)
     legacy_bytes = sum(len(item.content) for item in legacy_responses)
-    # Populated homepage: 8 SQL statements, one HTTP response. The previous
+    # Populated homepage: 7 SQL statements, one HTTP response. The previous
     # homepage made the six calls above (and a separate client trek-option
     # fetch) and still omitted cities, destinations and the route panels.
-    assert queries == 8
+    assert queries == 7
     assert legacy_queries >= queries
     assert legacy_queries >= 6
     assert all(item.status_code in (200, 404) for item in legacy_responses)
     assert legacy_bytes > 0
+
+
+def test_review_summary_stays_when_cards_are_missing(client, db):
+    """Place summary is enough to keep the section. Totals are not counted from rows."""
+    db.add(
+        GoogleReviewsMeta(
+            place_id=get_settings().GOOGLE_REVIEWS_PLACE_ID,
+            place_name="Global Events Travels",
+            rating=4.8,
+            user_ratings_total=1514,
+        )
+    )
+    db.commit()
+    clear_public_cache()
+    body = client.get("/api/v1/home").json()["reviews"]
+    assert body["items"] == []
+    assert body["average_rating"] == 4.8
+    assert body["total_reviews"] == 1514
+    assert body["recommend_pct"] == 98
+    assert "placeid=" in body["google_review_url"]
 
 
 def test_legacy_homepage_calls_read_more_rows_than_the_aggregate(client, make_trek):
