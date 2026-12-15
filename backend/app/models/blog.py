@@ -52,6 +52,7 @@ class BlogCategoryUpdate(BaseModel):
 class BlogCategoryResponse(BlogCategoryBase):
     """Schema for blog category response."""
     id: int
+    post_count: int = 0
     created_at: datetime
     updated_at: datetime
 
@@ -238,6 +239,7 @@ class BlogPostResponse(BaseModel):
     category: Optional[str] = None
     categoryId: Optional[int] = None
     categoryName: Optional[str] = None
+    categorySlug: Optional[str] = None
     tags: Optional[List[str]] = None
     tagsList: Optional[List[BlogTagResponse]] = None
     readTime: Optional[int] = None
@@ -271,6 +273,7 @@ class BlogPostResponse(BaseModel):
             category=obj.category,
             categoryId=obj.category_id,
             categoryName=obj.category_rel.name if obj.category_rel else None,
+            categorySlug=obj.category_rel.slug if obj.category_rel else None,
             tags=obj.tags if isinstance(obj.tags, list) else None,
             tagsList=[BlogTagResponse.model_validate(t) for t in obj.tags_rel] if obj.tags_rel else None,
             readTime=obj.read_time,

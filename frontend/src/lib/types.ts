@@ -259,6 +259,7 @@ export interface BlogPost {
   category?: BlogCategoryType;
   categoryId?: number;
   categoryName?: string;
+  categorySlug?: string | null;
   tags?: string[];
   readTime?: number; // minutes
   featured?: boolean;

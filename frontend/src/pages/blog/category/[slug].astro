@@ -1,0 +1,30 @@
+---
+import BlogListing from '@/components/blog/BlogListing.astro';
+import { blogApi } from '@/lib/api';
+import { notFoundResponse } from '@/lib/seo/not-found';
+
+export const prerender = false;
+
+const slug = (Astro.params.slug || '').trim();
+if (!slug || slug === 'null' || slug === 'undefined') {
+  return Astro.redirect('/blog', 301);
+}
+
+// Unknown category slugs return a real 404 (Astro.response.status set inside a
+// child component is not applied by the Node adapter).
+let known = true;
+try {
+  const categories = await blogApi.getCategories(true);
+  known = !categories?.length || categories.some((c) => c.slug === slug);
+} catch (error) {
+  console.error('Error checking blog category:', error);
+}
+if (!known) {
+  return notFoundResponse({
+    title: 'Category not found',
+    message: 'That blog category does not exist. Browse all trekking articles on the blog.',
+  });
+}
+---
+
+<BlogListing categorySlug={slug} />

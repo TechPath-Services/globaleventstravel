@@ -1,0 +1,343 @@
+---
+import MainLayout from '@/layouts/MainLayout.astro';
+import BlogCard from '@/components/blog/BlogCard.astro';
+import { blogApi } from '@/lib/api';
+import { publishedKuariSlugSet } from '@/lib/seo/blog-canonical';
+import { isRedirectedBlogSlug, preferCanonicalPosts } from '@/lib/seo/redirects';
+import type { BlogPost, BlogCategory, BlogTag } from '@/lib/types';
+
+interface Props {
+  /** Category slug from /blog/category/{slug}. Empty on the main /blog listing. */
+  categorySlug?: string;
+}
+
+export const prerender = false;
+
+const defaultTitle = 'Trekking Blog | Tips, Guides & Stories';
+const defaultDescription = 'Expert trekking guides, travel tips, gear reviews, and inspiring stories from the Himalayas. Plan your next adventure with our comprehensive articles.';
+
+// Read query params for filtering, search, pagination
+const url = Astro.url;
+const activeCategory = (Astro.props.categorySlug ?? url.searchParams.get('category') ?? '').trim();
+const searchQuery = url.searchParams.get('search') || '';
+const pageParam = parseInt(url.searchParams.get('page') || '1', 10);
+const currentPage = Math.max(1, pageParam);
+const perPage = 9;
+
+// Fetch data from API
+let featuredPosts: BlogPost[] = [];
+let posts: BlogPost[] = [];
+let total = 0;
+let categories: BlogCategory[] = [];
+let tags: BlogTag[] = [];
+
+try {
+  const [featuredRes, postsRes, catsRes, tagsRes] = await Promise.all([
+    blogApi.getFeaturedPosts(1),
+    blogApi.listPosts(
+      (currentPage - 1) * perPage,
+      perPage,
+      activeCategory || undefined,
+      undefined,
+      searchQuery || undefined,
+      'published',
+    ),
+    blogApi.getCategories(true),
+    blogApi.getTags(),
+  ]);
+
+  featuredPosts = (featuredRes || []).filter((post) => !isRedirectedBlogSlug(post.slug));
+  posts = (postsRes.items || []).filter((post) => !isRedirectedBlogSlug(post.slug));
+  total = postsRes.total || 0;
+  categories = catsRes || [];
+  tags = (tagsRes || []).filter((t: BlogTag) => (t.post_count || 0) > 0);
+} catch (error) {
+  console.error('Error fetching blog data:', error);
+}
+
+const kuariSlugs = await publishedKuariSlugSet([
+  ...featuredPosts.map((post) => post.slug),
+  ...posts.map((post) => post.slug),
+]);
+featuredPosts = preferCanonicalPosts(featuredPosts, kuariSlugs);
+posts = preferCanonicalPosts(posts, kuariSlugs);
+
+const totalPages = Math.ceil(total / perPage);
+
+// Resolve the active category (name for headings/SEO, 404 for unknown slugs)
+const activeCategoryObj = activeCategory
+  ? categories.find((c: BlogCategory) => c.slug === activeCategory)
+  : undefined;
+const categoryNotFound = Boolean(activeCategory) && categories.length > 0 && !activeCategoryObj;
+if (categoryNotFound) {
+  Astro.response.status = 404;
+}
+const activeCategoryName = activeCategoryObj?.name || activeCategory;
+const title = activeCategoryObj
+  ? activeCategoryObj.name + ' Articles | Trekking Blog'
+  : categoryNotFound
+    ? 'Category Not Found | Trekking Blog'
+    : defaultTitle;
+const description = activeCategoryObj
+  ? (activeCategoryObj.description?.trim()
+      || activeCategoryObj.name + ' articles from Global Events Travels: trekking guides, tips and stories from the Himalayas.')
+  : defaultDescription;
+// Unknown categories must not be indexed.
+const robots = categoryNotFound ? 'noindex,follow' : null;
+
+// Show featured only on page 1 with no filters
+const showFeatured = currentPage === 1 && !activeCategory && !searchQuery && featuredPosts.length > 0;
+const featuredIds = featuredPosts.map((p: BlogPost) => p.id);
+const displayPosts = showFeatured ? posts.filter((p: BlogPost) => !featuredIds.includes(p.id)) : posts;
+
+// Category links use the dedicated /blog/category/{slug} route
+const categoryHref = (slug: string) => '/blog/category/' + encodeURIComponent(slug);
+
+// Pagination keeps the current category path and search term
+const pageHref = (page: number) => {
+  const base = activeCategory && !categoryNotFound ? categoryHref(activeCategory) : '/blog';
+  const params = new URLSearchParams();
+  if (searchQuery) params.set('search', searchQuery);
+  if (page > 1) params.set('page', String(page));
+  const qs = params.toString();
+  return qs ? base + '?' + qs : base;
+};
+
+const isEmpty = posts.length === 0 && !showFeatured;
+---
+
+<MainLayout title={title} description={description} robots={robots}>
+  <!-- Hero Section -->
+  <section class="bg-gradient-to-br from-secondary-600 via-secondary-700 to-secondary-800 text-white py-16 md:py-24">
+    <div class="container-custom">
+      <div class="max-w-3xl">
+        <span class="inline-block px-4 py-1.5 bg-white/10 border border-white/20 text-white/90 rounded-full text-sm font-medium mb-6">
+          Trekking Knowledge Hub
+        </span>
+        <h1 class="text-4xl md:text-5xl font-bold mb-6 text-white">
+          {activeCategoryObj ? (
+            <>{activeCategoryObj.name} <span class="text-primary-400">Articles</span></>
+          ) : (
+            <>Trek Guides, Tips & <span class="text-primary-400">Stories</span></>
+          )}
+        </h1>
+        <p class="text-xl text-neutral-300 mb-8">
+          Expert advice, detailed guides, and inspiring stories to help you plan your perfect Himalayan adventure.
+        </p>
+        
+        <!-- Search Bar -->
+        <form action="/blog" method="get" class="relative max-w-xl">
+          <input
+            type="search"
+            name="search"
+            value={searchQuery}
+            placeholder="Search articles..."
+            class="w-full px-5 py-4 pl-12 rounded-xl bg-white/10 backdrop-blur border border-white/20 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+          />
+          <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <section class="section">
+    <div class="container-custom">
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+          
+          <!-- Main Content Column -->
+          <div class="lg:col-span-3 min-w-0">
+            {isEmpty && (
+              <div class="text-center py-12">
+                <p class="text-neutral-500 text-lg">
+                  {categoryNotFound
+                    ? 'This category does not exist.'
+                    : searchQuery
+                      ? 'No articles found for "' + searchQuery + '".'
+                      : activeCategory
+                        ? 'No articles in ' + activeCategoryName + ' yet.'
+                        : 'No blog posts available yet. Check back soon!'}
+                </p>
+                {(searchQuery || activeCategory) && (
+                  <a href="/blog" class="inline-block mt-4 text-primary-600 hover:underline">View all articles</a>
+                )}
+              </div>
+            )}
+
+            {!isEmpty && activeCategoryObj && (
+              <div class="mb-6 flex items-center gap-2 text-neutral-600">
+                <span>Category: <strong>{activeCategoryObj.name}</strong></span>
+                <span class="text-sm text-neutral-400">({total} {total === 1 ? 'article' : 'articles'})</span>
+                <a href="/blog" class="ml-2 text-sm text-primary-600 hover:underline">All articles</a>
+              </div>
+            )}
+            
+            <!-- Active search indicator -->
+            {searchQuery && (
+              <div class="mb-6 flex items-center gap-2 text-neutral-600">
+                <span>Results for <strong>"{searchQuery}"</strong></span>
+                <span class="text-sm text-neutral-400">({total} found)</span>
+                <a href="/blog" class="ml-2 text-sm text-primary-600 hover:underline">Clear</a>
+              </div>
+            )}
+
+            <!-- Featured Post -->
+            {showFeatured && (
+              <div class="mb-12">
+                <h2 class="text-2xl font-bold text-secondary-600 mb-6 flex items-center gap-2">
+                  <span class="text-primary-500">&#11088;</span> Featured Article
+                </h2>
+                <BlogCard post={featuredPosts[0]} featured={true} />
+              </div>
+            )}
+
+            <!-- Category Pills -->
+            {categories.length > 0 && (
+              <div class="flex flex-wrap gap-2 mb-8">
+                <a
+                  href="/blog"
+                  class:list={[
+                    'px-4 py-2 rounded-full text-sm font-medium transition-colors',
+                    !activeCategory ? 'bg-primary-500 text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-primary-100 hover:text-primary-700',
+                  ]}
+                >
+                  All Posts
+                </a>
+                {categories.map((cat: BlogCategory) => (
+                  <a
+                    href={categoryHref(cat.slug)}
+                    class:list={[
+                      'px-4 py-2 rounded-full text-sm font-medium transition-colors',
+                      activeCategory === cat.slug ? 'bg-primary-500 text-white' : 'bg-neutral-100 text-neutral-600 hover:bg-primary-100 hover:text-primary-700',
+                    ]}
+                  >
+                    {cat.name}
+                  </a>
+                ))}
+              </div>
+            )}
+
+            <!-- Articles Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {displayPosts.map((post: BlogPost) => (
+                <BlogCard post={post} />
+              ))}
+            </div>
+
+            <!-- Pagination -->
+            {totalPages > 1 && (
+              <div class="flex items-center justify-center gap-3 mt-12">
+                {currentPage > 1 && (
+                  <a
+                    href={pageHref(currentPage - 1)}
+                    class="px-5 py-2.5 rounded-lg border border-neutral-300 text-neutral-700 hover:bg-neutral-50 transition-colors"
+                  >
+                    &larr; Previous
+                  </a>
+                )}
+                <span class="text-sm text-neutral-500">
+                  Page {currentPage} of {totalPages}
+                </span>
+                {currentPage < totalPages && (
+                  <a
+                    href={pageHref(currentPage + 1)}
+                    class="px-5 py-2.5 rounded-lg border border-neutral-300 text-neutral-700 hover:bg-neutral-50 transition-colors"
+                  >
+                    Next &rarr;
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+
+          <!-- Sidebar -->
+          <div class="lg:col-span-1 min-w-0">
+            <div class="sticky top-24 space-y-8">
+              
+              <!-- Categories Widget -->
+              {categories.length > 0 && (
+                <div class="bg-white rounded-2xl border border-neutral-200 p-6">
+                  <h3 class="font-bold text-secondary-600 mb-4">Categories</h3>
+                  <ul class="space-y-2">
+                    {categories.map((cat: BlogCategory) => (
+                      <li>
+                        <a 
+                          href={categoryHref(cat.slug)}
+                          class:list={[
+                            'flex items-center justify-between py-2 transition-colors',
+                            activeCategory === cat.slug ? 'text-primary-600 font-medium' : 'text-neutral-600 hover:text-primary-600',
+                          ]}
+                        >
+                          <span>{cat.name}</span>
+                          <span class="text-sm bg-neutral-100 px-2 py-0.5 rounded-full">{cat.post_count || 0}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <!-- Popular Tags -->
+              {tags.length > 0 && (
+                <div class="bg-white rounded-2xl border border-neutral-200 p-6">
+                  <h3 class="font-bold text-secondary-600 mb-4">Popular Tags</h3>
+                  <div class="flex flex-wrap gap-2">
+                    {tags.slice(0, 15).map((tag: BlogTag) => (
+                      <span class="text-sm bg-neutral-100 text-neutral-600 px-3 py-1.5 rounded-full">
+                        #{tag.name}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <!-- Newsletter -->
+              <div class="bg-gradient-to-br from-primary-500 to-primary-600 rounded-2xl p-6 text-white">
+                <h3 class="font-bold text-xl mb-2">Get Trek Updates</h3>
+                <p class="text-white/80 text-sm mb-4">
+                  Subscribe to receive latest trek guides and exclusive offers.
+                </p>
+                <form class="space-y-3">
+                  <input
+                    type="email"
+                    placeholder="Your email"
+                    class="w-full px-4 py-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50"
+                  />
+                  <button type="submit" class="w-full px-4 py-3 bg-white text-primary-600 font-semibold rounded-lg hover:bg-neutral-100 transition-colors">
+                    Subscribe
+                  </button>
+                </form>
+              </div>
+
+              <!-- Popular Posts -->
+              {posts.length > 0 && (
+                <div class="bg-white rounded-2xl border border-neutral-200 p-6">
+                  <h3 class="font-bold text-secondary-600 mb-4">Popular Articles</h3>
+                  <ul class="space-y-4">
+                    {posts.slice(0, 4).map((post: BlogPost, index: number) => (
+                      <li>
+                        <a href={`/blog/${post.slug}`} class="flex gap-3 group">
+                          <span class="text-2xl font-bold text-primary-200 group-hover:text-primary-400 transition-colors">
+                            0{index + 1}
+                          </span>
+                          <div>
+                            <h4 class="text-sm font-medium text-secondary-600 group-hover:text-primary-600 transition-colors line-clamp-2">
+                              {post.title}
+                            </h4>
+                            <span class="text-xs text-neutral-500">{post.readTime || 5} min read</span>
+                          </div>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+            </div>
+          </div>
+      </div>
+    </div>
+  </section>
+</MainLayout>
