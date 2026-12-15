@@ -31,7 +31,7 @@ function ReviewCard({ review }: { review: Review }) {
           Verified
         </span>
       </div>
-      <p className="mt-3 text-2xl leading-none text-[#ffb245]" aria-hidden="true">“</p>
+      <p className="mt-3 text-2xl leading-none text-primary-500" aria-hidden="true">“</p>
       <blockquote className="mt-2 line-clamp-4 text-sm leading-[22px] text-[#4f5d6c]">
         {review.text}
       </blockquote>
@@ -40,7 +40,7 @@ function ReviewCard({ review }: { review: Review }) {
         Google Review
       </p>
       <div className="mt-auto flex items-center gap-3 border-t border-[#e3e8ed] pt-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#fcecd9] text-[15px] font-bold text-[#955018]">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#fcecd9] text-[15px] font-bold text-primary-600">
           {review.initial}
         </span>
         <span>
@@ -135,7 +135,7 @@ export default function ReviewsPeek({ reviews }: Props) {
                   role="tab"
                   aria-selected={index === active}
                   aria-label={`Show review ${index + 1} of ${items.length}`}
-                  className={index === active ? 'h-1.5 w-7 rounded-full bg-[#f99e13]' : 'h-1.5 w-1.5 rounded-full bg-[#a1adb6]'}
+                  className={index === active ? 'h-1.5 w-7 rounded-full bg-primary-500' : 'h-1.5 w-1.5 rounded-full bg-[#a1adb6]'}
                   onClick={() => scrollToIndex(index)}
                 />
               ))}
@@ -166,7 +166,7 @@ export default function ReviewsPeek({ reviews }: Props) {
               href={reviews.google_review_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#9b5113] no-underline hover:underline"
+              className="text-primary-600 no-underline hover:underline"
             >
               <span className="block text-sm font-semibold">Write a Review ↗</span>
               <span className="block text-xs text-[#4f5d6c]">on Google</span>

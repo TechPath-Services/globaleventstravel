@@ -52,9 +52,9 @@ const isActive = (href: string) =>
           <a 
             href={link.href}
             class:list={[
-              isExpedition ? 'text-white/90 hover:text-white font-medium transition-colors' : 'text-[15px] font-semibold text-[#303239] transition-colors hover:text-[#203d83]',
+              isExpedition ? 'text-white/90 hover:text-white font-medium transition-colors' : 'header-nav-link text-[15px] font-semibold text-[#303239] transition-colors hover:text-[#203d83]',
               isExpedition && isActive(link.href) ? 'text-white' : '',
-              !isExpedition && isActive(link.href) ? 'text-[#203d83]' : '',
+              !isExpedition && isActive(link.href) ? 'header-nav-link-active text-[#203d83]' : '',
             ]}
           >
             {link.name}
@@ -174,13 +174,13 @@ const isActive = (href: string) =>
     backdrop-filter: blur(8px);
   }
 
-  .site-header--overlay:not(.is-solid) .nav-link,
-  .site-header--overlay:not(.is-solid) .nav-link-active {
+  .site-header--overlay:not(.is-solid) .header-nav-link,
+  .site-header--overlay:not(.is-solid) .header-nav-link-active {
     color: #fff;
   }
 
-  .site-header--overlay:not(.is-solid) .nav-link:hover,
-  .site-header--overlay:not(.is-solid) .nav-link-active {
+  .site-header--overlay:not(.is-solid) .header-nav-link:hover,
+  .site-header--overlay:not(.is-solid) .header-nav-link-active {
     color: #f5b041;
   }
 

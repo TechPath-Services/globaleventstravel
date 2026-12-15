@@ -44,7 +44,7 @@ const trekOptions = [
   <div class="relative mx-auto flex w-full max-w-[1152px] flex-col gap-10 px-4 py-12 sm:px-6 lg:min-h-[646px] lg:flex-row lg:items-center lg:justify-between lg:py-0">
     <div class="max-w-[674px]">
       <p class="inline-flex items-center gap-2 rounded-full border border-[#afc4e154] bg-[#112743cc] px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[1.3px] text-white">
-        <span class="h-1.5 w-1.5 rounded-full bg-[#ffb245]" aria-hidden="true"></span>
+        <span class="h-1.5 w-1.5 rounded-full bg-primary-500" aria-hidden="true"></span>
         {badge}
       </p>
       <h1 class="mt-6 font-outfit text-[clamp(2.6rem,6vw,81px)] font-bold leading-[0.94] tracking-[-0.04em] text-white">
@@ -53,7 +53,7 @@ const trekOptions = [
         ) : (
           <>
             Find your trek in<br />
-            <span class="text-[#ffb245]">the Himalayas</span>
+            <span class="text-primary-400">the Himalayas</span>
           </>
         )}
       </h1>
@@ -61,14 +61,14 @@ const trekOptions = [
       <div class="mt-6 flex flex-col gap-3 sm:flex-row">
         <a
           href={hero?.primary_cta_url || '/treks'}
-          class="inline-flex h-[50px] items-center justify-center rounded-lg bg-[#ffb245] px-5 text-sm font-semibold text-[#11243a] transition hover:bg-[#f0a42a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#102744]"
+          class="inline-flex h-[50px] items-center justify-center rounded-lg bg-primary-500 px-5 text-sm font-semibold text-white transition hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#102744]"
         >
           {hero?.primary_cta_label || 'Explore Treks'}
           <span aria-hidden="true" class="ml-2">→</span>
         </a>
         <a
           href={hero?.secondary_cta_url || '#trek-guide'}
-          class="inline-flex h-[50px] items-center justify-center rounded-lg border border-[#d4dfeea6] px-5 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffb245] focus-visible:ring-offset-2 focus-visible:ring-offset-[#102744]"
+          class="inline-flex h-[50px] items-center justify-center rounded-lg border border-[#d4dfeea6] px-5 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#102744]"
         >
           {hero?.secondary_cta_label || 'Get Free Itinerary on WhatsApp'}
         </a>
