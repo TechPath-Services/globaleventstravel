@@ -113,6 +113,7 @@ DEBUG=false
 PUBLIC_API_BASE_URL=http://localhost:8000
 PUBLIC_SITE_URL=http://localhost:4321
 PUBLIC_GOOGLE_MAPS_API_KEY=...
+PUBLIC_GTM_ID=GTM-5TXZGRPD            # Optional. Unset uses this default; empty string disables GTM
 ```
 
 **Admin** (`admin/.env.local`):

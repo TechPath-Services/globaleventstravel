@@ -18,9 +18,10 @@
 # Environment Secrets:
 #   ENV_FILE_FRONTEND - Full .env contents for this environment
 #                       (PUBLIC_API_BASE_URL, PUBLIC_SITE_URL,
-#                        PUBLIC_GOOGLE_MAPS_API_KEY, etc.)
-#   IMPORTANT: PUBLIC_* vars are inlined at BUILD TIME — env file must be
-#              written BEFORE `npm run build`.
+#                        PUBLIC_GOOGLE_MAPS_API_KEY, PUBLIC_GTM_ID, etc.)
+#   PUBLIC_GTM_ID is optional. Unset keeps GTM-5TXZGRPD. An empty value
+#   omits the snippet. PUBLIC_* vars are inlined at BUILD TIME — env file
+#   must be written BEFORE `npm run build`.
 #
 # VPS PREREQUISITES:
 # ------------------
