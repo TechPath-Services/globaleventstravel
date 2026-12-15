@@ -1,0 +1,19 @@
+---
+import { gtmHeadScript, gtmNoscriptIframe, resolveGtmId } from '@/lib/gtm';
+
+interface Props {
+  placement: 'head' | 'body';
+}
+
+const { placement } = Astro.props;
+const gtmId = resolveGtmId();
+---
+
+{
+  gtmId && placement === 'head' && (
+    <script is:inline set:html={gtmHeadScript(gtmId)} />
+  )
+}
+{
+  gtmId && placement === 'body' && <Fragment set:html={gtmNoscriptIframe(gtmId)} />
+}
