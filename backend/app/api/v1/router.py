@@ -1,6 +1,7 @@
 """
 API v1 router - combines all endpoint routers.
 """
+
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
@@ -13,6 +14,7 @@ from app.api.v1.endpoints import (
     expeditions,
     form_webhook,
     google_reviews,
+    home,
     guides,
     health,
     leads,
@@ -31,6 +33,7 @@ api_router = APIRouter()
 
 # Include all endpoint routers
 api_router.include_router(health.router, prefix="/health", tags=["Health"])
+api_router.include_router(home.router, prefix="/home", tags=["Home"])
 api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
 api_router.include_router(treks.router, prefix="/treks", tags=["Treks"])
 api_router.include_router(expeditions.router, prefix="/expeditions", tags=["Expeditions"])
@@ -52,7 +55,4 @@ api_router.include_router(marketing.router, prefix="/marketing", tags=["Marketin
 api_router.include_router(
     departure_cities.router, prefix="/departure-cities", tags=["Departure Cities"]
 )
-api_router.include_router(
-    form_webhook.router, prefix="/form-webhook", tags=["Form Webhook"]
-)
-
+api_router.include_router(form_webhook.router, prefix="/form-webhook", tags=["Form Webhook"])

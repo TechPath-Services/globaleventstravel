@@ -15,11 +15,15 @@ const loadingOptions: TrekOption[] = [
   { value: '', label: 'Loading treks...' },
 ];
 
-export function useTrekOptions(): { trekOptions: TrekOption[]; loading: boolean } {
+export function useTrekOptions(enabled = true): { trekOptions: TrekOption[]; loading: boolean } {
   const [trekOptions, setTrekOptions] = useState<TrekOption[]>(loadingOptions);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     async function fetchTreks() {
       try {
@@ -41,7 +45,7 @@ export function useTrekOptions(): { trekOptions: TrekOption[]; loading: boolean 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [enabled]);
 
   return { trekOptions, loading };
 }

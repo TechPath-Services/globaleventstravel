@@ -70,6 +70,12 @@ export function toPayload(data: DepartureCityFormData): DepartureCityPayload {
     last_verified: blank(data.last_verified),
     verified_by: blank(data.verified_by),
     is_published: data.is_published,
+    featured_trek_id: data.featured_trek_id ? Number(data.featured_trek_id) : null,
+    route_stops: (data.route_stops_text || "")
+      .split("\n")
+      .map((stop) => stop.trim())
+      .filter(Boolean),
+    travel_note: blank(data.travel_note),
     routes: data.routes.map((r) => ({
       to_base: r.to_base.trim(),
       mode: r.mode as RouteMode,
@@ -87,6 +93,7 @@ export function toPayload(data: DepartureCityFormData): DepartureCityPayload {
 
 export function DepartureCityForm({ city, rules, onSubmit, isLoading, mode }: DepartureCityFormProps) {
   const [pickupCities, setPickupCities] = useState<string[]>([]);
+  const [trekChoices, setTrekChoices] = useState<{ id: number; name: string }[]>([]);
 
   const {
     register,
@@ -111,6 +118,9 @@ export function DepartureCityForm({ city, rules, onSubmit, isLoading, mode }: De
       last_verified: city?.last_verified ?? "",
       verified_by: city?.verified_by ?? "",
       is_published: city?.is_published ?? false,
+      featured_trek_id: city?.featured_trek_id ? String(city.featured_trek_id) : "",
+      route_stops_text: (city?.route_stops ?? []).join("\n"),
+      travel_note: city?.travel_note ?? "",
       routes: (city?.routes ?? []).map((r) => ({
         to_base: r.to_base,
         mode: r.mode,
@@ -148,6 +158,12 @@ export function DepartureCityForm({ city, rules, onSubmit, isLoading, mode }: De
           .map((t) => (t as { pickup_city?: string | null }).pickup_city)
           .filter((c): c is string => !!c);
         setPickupCities(Array.from(new Set(cities)).sort());
+        setTrekChoices(
+          res.items
+            .filter((t) => t.status === "published" || t.status === "seasonal")
+            .map((t) => ({ id: t.id, name: t.name }))
+            .sort((a, b) => a.name.localeCompare(b.name))
+        );
       })
       .catch(() => setPickupCities([]));
   }, []);
@@ -213,6 +229,39 @@ export function DepartureCityForm({ city, rules, onSubmit, isLoading, mode }: De
               name="hero_image"
               render={({ field }) => <ImageUpload value={field.value || ""} onChange={field.onChange} folder="cities" />}
             />
+          </FormField>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <h3 className="text-lg font-semibold">Homepage departure finder</h3>
+          <p className="text-sm text-gray-600">
+            The featured trek and the &quot;Getting to the trail&quot; stops are edited here. Leave them blank to hide the route panel and fall back to the first reachable trek.
+          </p>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <FormField label="Featured trek" hint="Shown on the homepage tab for this city">
+            <select
+              {...register("featured_trek_id")}
+              className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm"
+            >
+              <option value="">First reachable trek</option>
+              {trekChoices.map((trek) => (
+                <option key={trek.id} value={String(trek.id)}>
+                  {trek.name}
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <FormField
+            label="Getting to the trail stops"
+            hint="One stop per line, in order. Example: Delhi, then Bhuntar, then the trailhead."
+          >
+            <Textarea {...register("route_stops_text")} rows={4} placeholder={"Delhi\nBhuntar\nBarshaini"} />
+          </FormField>
+          <FormField label="Travel note" hint="Short note under the stops. Leave blank to hide it.">
+            <Textarea {...register("travel_note")} rows={3} />
           </FormField>
         </CardContent>
       </Card>

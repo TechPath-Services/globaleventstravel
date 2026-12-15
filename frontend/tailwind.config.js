@@ -65,6 +65,7 @@ export default {
           '"Segoe Script"',
           'cursive',
         ],
+        outfit: ['Outfit', 'Inter', 'sans-serif'],
         sans: [
           'Inter',
           '-apple-system',

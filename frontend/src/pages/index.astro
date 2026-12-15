@@ -1,71 +1,22 @@
 ---
 import MainLayout from '@/layouts/MainLayout.astro';
-import HeroHome from '@/components/hero/HeroHome.astro';
-import FeaturedTreks from '@/components/sections/FeaturedTreks.astro';
-import BudgetTreks from '@/components/sections/BudgetTreks.astro';
-import WhyChooseUs from '@/components/sections/WhyChooseUs.astro';
-import PopularDestinations from '@/components/sections/PopularDestinations.astro';
-import GoogleReviews from '@/components/sections/GoogleReviews';
-import ExpeditionList from '@/components/expedition/ExpeditionList.astro';
-import CTA from '@/components/sections/CTA.astro';
-
-import { treksApi, expeditionsApi, api } from '@/lib/api';
-import type { Trek, Expedition } from '@/lib/types';
+import HomeHero from '@/components/home/HomeHero.astro';
+import DepartureFinder from '@/components/home/DepartureFinder.astro';
+import TrekCards from '@/components/home/TrekCards.astro';
+import Destinations from '@/components/home/Destinations.astro';
+import ExpeditionSlider from '@/components/home/ExpeditionSlider';
+import ReviewsPeek from '@/components/home/ReviewsPeek';
+import HomeCta from '@/components/home/HomeCta.astro';
+import MobileStickyForm from '@/components/forms/MobileStickyForm';
+import { getHome } from '@/lib/home';
 import { heroImageAttrs } from '@/lib/seo/images';
-import { resolveHomeHeroImage } from '@/lib/seo/home-hero';
 
-// Enable SSR for dynamic data fetching
 export const prerender = false;
 
-// Fetch featured treks from API only (no mock fallback)
-let featuredTreks: Trek[] = [];
-try {
-  featuredTreks = await treksApi.getFeatured(6);
-} catch (error) {
-  console.error('Failed to fetch featured treks from API:', error);
-}
-
-// Fetch expeditions from API for home page (no mock fallback)
-let homeExpeditions: Expedition[] = [];
-try {
-  const expRes = await expeditionsApi.list({ status: 'published', limit: 2 });
-  homeExpeditions = expRes.items || [];
-} catch (error) {
-  console.error('Failed to fetch expeditions from API:', error);
-}
-
-// Fetch budget treks (max price 10000)
-let budgetTreks: Trek[] = [];
-try {
-  const budgetRes = await treksApi.list({ maxPrice: 10000, limit: 4 });
-  budgetTreks = budgetRes.items || [];
-} catch (error) {
-  console.error('Failed to fetch budget treks:', error);
-}
-
-// Fetch page content for featured_defaults (urgency text)
-let featuredDefaults: { nextBatch?: string; seatsText?: string } | undefined;
-try {
-  const fdSection = await api.get<{ body_html?: string | null }>('/content/home/featured_defaults');
-  if (fdSection?.body_html) {
-    featuredDefaults = JSON.parse(fdSection.body_html) as { nextBatch?: string; seatsText?: string };
-  }
-} catch (error) {
-  // Section may not exist yet; ignore
-}
-
-const homeHeroSrc = await resolveHomeHeroImage();
-const homeHero = heroImageAttrs(homeHeroSrc, { width: 1920, height: 1080 });
-
-// Fetch expeditions section content
-let expeditionsContent: { title?: string; subtitle?: string } = {};
-try {
-  const expSection = await api.get<{ title?: string | null; subtitle?: string | null }>('/content/home/expeditions');
-  if (expSection?.title) expeditionsContent.title = expSection.title;
-  if (expSection?.subtitle) expeditionsContent.subtitle = expSection.subtitle;
-} catch (error) {
-  // Use defaults
-}
+const home = await getHome();
+const imageSrc = home?.hero.image_url || '/images/home/hero-bg.webp';
+const homeHero = heroImageAttrs(imageSrc, { width: 1920, height: 1080 });
+const ctaImage = home?.cta.image_url || imageSrc;
 ---
 
 <MainLayout
@@ -73,29 +24,77 @@ try {
   description="Discover amazing treks and expeditions in the Himalayas with Global Events Travels. Expert guides, safety first, unforgettable experiences."
   lcpImage={homeHero}
 >
-  
-  <!-- Hero Section -->
-  <HeroHome backgroundImage={homeHeroSrc} />
+  <HomeHero hero={home?.hero ?? null} imageSrc={imageSrc} />
 
-  <!-- Featured Treks -->
-  <FeaturedTreks treks={featuredTreks} urgencyDefaults={featuredDefaults} />
+  {home && home.stats.length > 0 && (
+    <section class="bg-[#112743] text-white" aria-label="Trekker trust">
+      <dl class="mx-auto grid w-full max-w-[1152px] grid-cols-2 gap-6 px-4 py-7 sm:px-6 md:grid-cols-4 min-[1216px]:px-0">
+        {home.stats.map((stat) => (
+          <div>
+            <dt class="text-sm text-[#d3deed]">{stat.label}</dt>
+            <dd class="font-outfit text-3xl font-bold tracking-tight">{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  )}
 
-  <!-- Budget Treks -->
-  <BudgetTreks treks={budgetTreks} />
+  {home && home.departure_cities.length > 0 && <DepartureFinder cities={home.departure_cities} />}
 
-  <!-- Why Choose Us -->
-  <WhyChooseUs />
+  {home && home.featured_treks.length > 0 && (
+    <TrekCards
+      id="featured-treks"
+      number="01"
+      eyebrow="Trails to try"
+      title="Featured treks"
+      subtitle="Explore our most popular routes, from forest trails to snowy summits."
+      ctaHref="/treks"
+      ctaLabel="View All Treks"
+      treks={home.featured_treks}
+      background="bg-[#f7f4ec]"
+      imageClass="h-[204px]"
+      showFlag={true}
+    />
+  )}
 
-  <!-- Popular Destinations -->
-  <PopularDestinations />
+  {home && home.destinations.length > 0 && <Destinations destinations={home.destinations} />}
 
-  <!-- Expeditions Section (compact on homepage) -->
-  <ExpeditionList expeditions={homeExpeditions} showTitle={true} compact={true} title={expeditionsContent.title} subtitle={expeditionsContent.subtitle} />
+  {home && home.budget_treks.length > 0 && (
+    <TrekCards
+      id="budget-treks"
+      number="03"
+      eyebrow="Under ₹10,000"
+      title="Budget-friendly treks"
+      subtitle="Compare shorter routes and bigger climbs, all under ₹10,000."
+      ctaHref="/treks?max_price=10000"
+      ctaLabel="View All Budget Treks"
+      treks={home.budget_treks}
+      background="bg-[#f2f5f8]"
+      imageClass="h-[166px]"
+    />
+  )}
 
-  <!-- Google Reviews (replaces testimonials) -->
-  <GoogleReviews client:visible />
+  {home && home.expeditions.length > 0 && (
+    <ExpeditionSlider
+      client:visible
+      expeditions={home.expeditions}
+      comingSoon={home.coming_soon}
+      showComingSoon={home.show_coming_soon}
+    />
+  )}
 
-  <!-- CTA Section -->
-  <CTA />
+  {home && home.reviews.items.length > 0 && (
+    <ReviewsPeek client:visible reviews={home.reviews} />
+  )}
 
+  {home && <HomeCta cta={home.cta} imageSrc={ctaImage} />}
+
+  <MobileStickyForm
+    client:idle
+    formTitle={home?.hero.lead_form.title}
+    formSubtitle={home?.hero.lead_form.subtitle}
+    ctaText={home?.hero.lead_form.cta_text}
+    privacyText={home?.hero.lead_form.privacy_text}
+    successMessage={home?.hero.lead_form.success_message}
+  />
 </MainLayout>

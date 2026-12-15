@@ -26,6 +26,18 @@ class Trek(Base):
     """Trek model representing a trekking package."""
 
     __tablename__ = "treks"
+    __table_args__ = (
+        Index("ix_treks_status", "status"),
+        Index("ix_treks_featured", "featured"),
+        Index("ix_treks_best_seller", "best_seller"),
+        Index("ix_treks_price", "price"),
+        Index("ix_treks_pickup_city", "pickup_city"),
+        Index("ix_treks_location", "location"),
+        Index("ix_treks_difficulty", "difficulty"),
+        Index("ix_treks_display_order", "display_order"),
+        Index("ix_treks_status_featured_order", "status", "featured", "display_order"),
+        Index("ix_treks_status_price", "status", "price"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -47,6 +59,10 @@ class Trek(Base):
     # Status: draft, published, archived, seasonal
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="draft")
     featured: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Homepage "BEST SELLER" flag. Independent of featured.
+    best_seller: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Manual order for homepage and city listing cards. Lower comes first.
+    display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     # Location & Season
     location: Mapped[str] = mapped_column(String(255), nullable=False, default="")

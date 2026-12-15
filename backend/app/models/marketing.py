@@ -318,6 +318,22 @@ class DepartureCityBase(BaseModel):
     meta_description: Optional[str] = Field(None, max_length=160)
     last_verified: Optional[date] = None
     verified_by: Optional[str] = Field(None, max_length=120)
+    featured_trek_id: Optional[int] = Field(None, ge=1)
+    route_stops: List[str] = Field(default_factory=list)
+    travel_note: Optional[str] = None
+
+    @field_validator("route_stops")
+    @classmethod
+    def drop_blank_stops(cls, value: List[str]) -> List[str]:
+        return [stop.strip() for stop in value if stop and str(stop).strip()]
+
+    @field_validator("travel_note", mode="before")
+    @classmethod
+    def blank_note_to_none(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        stripped = str(value).strip()
+        return stripped or None
 
     @field_validator("local_tips")
     @classmethod
@@ -344,6 +360,9 @@ class DepartureCityUpdate(BaseModel):
     last_verified: Optional[date] = None
     verified_by: Optional[str] = Field(None, max_length=120)
     is_published: Optional[bool] = None
+    featured_trek_id: Optional[int] = Field(None, ge=1)
+    route_stops: Optional[List[str]] = None
+    travel_note: Optional[str] = None
     routes: Optional[List[CityRouteIn]] = None
 
     @field_validator("local_tips")
@@ -352,6 +371,21 @@ class DepartureCityUpdate(BaseModel):
         if value is None:
             return None
         return [t.strip() for t in value if t and t.strip()]
+
+    @field_validator("route_stops")
+    @classmethod
+    def drop_blank_stops(cls, value: Optional[List[str]]) -> Optional[List[str]]:
+        if value is None:
+            return None
+        return [stop.strip() for stop in value if stop and str(stop).strip()]
+
+    @field_validator("travel_note", mode="before")
+    @classmethod
+    def blank_note_to_none(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        stripped = str(value).strip()
+        return stripped or None
 
 
 class DepartureCitySummary(BaseModel):

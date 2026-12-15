@@ -5,7 +5,18 @@ Marketing models: admin-editable growth settings and "Treks from [city]" data.
 from datetime import date, datetime
 from typing import List, Optional
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -32,6 +43,11 @@ class DepartureCity(Base):
     """A source city (e.g. Delhi) with verified travel routes to trek pickup points."""
 
     __tablename__ = "departure_cities"
+    __table_args__ = (
+        Index("ix_departure_cities_is_published", "is_published"),
+        Index("ix_departure_cities_display_order", "display_order"),
+        Index("ix_departure_cities_published_order", "is_published", "display_order"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
@@ -39,6 +55,13 @@ class DepartureCity(Base):
     state: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     is_published: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    # Homepage "Getting to the trail" panel. Empty values are hidden, not invented.
+    featured_trek_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("treks.id", ondelete="SET NULL"), nullable=True
+    )
+    route_stops: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    travel_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     hero_image: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     intro_html: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

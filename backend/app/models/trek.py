@@ -1,6 +1,7 @@
 """
 Trek Pydantic schemas for request/response validation.
 """
+
 from datetime import datetime
 from typing import List, Optional
 from pydantic import BaseModel, Field, field_validator
@@ -12,8 +13,10 @@ from app.models.marketing import validate_quiz_tags
 # Itinerary Day Schemas
 # ============================================
 
+
 class ItineraryDayBase(BaseModel):
     """Base schema for itinerary day."""
+
     day: int = Field(..., ge=1)
     title: str = Field(..., min_length=1, max_length=255)
     description: str = Field(..., min_length=1)
@@ -26,11 +29,13 @@ class ItineraryDayBase(BaseModel):
 
 class ItineraryDayCreate(ItineraryDayBase):
     """Schema for creating an itinerary day."""
+
     pass
 
 
 class ItineraryDayUpdate(BaseModel):
     """Schema for updating an itinerary day."""
+
     day: Optional[int] = Field(None, ge=1)
     title: Optional[str] = Field(None, min_length=1, max_length=255)
     description: Optional[str] = None
@@ -43,6 +48,7 @@ class ItineraryDayUpdate(BaseModel):
 
 class ItineraryDayResponse(ItineraryDayBase):
     """Schema for itinerary day response."""
+
     id: int
     trek_id: int
     created_at: datetime
@@ -56,8 +62,10 @@ class ItineraryDayResponse(ItineraryDayBase):
 # Trek Image Schemas
 # ============================================
 
+
 class TrekImageBase(BaseModel):
     """Base schema for trek image."""
+
     url: str
     caption: Optional[str] = None
     display_order: int = 0
@@ -65,11 +73,13 @@ class TrekImageBase(BaseModel):
 
 class TrekImageCreate(TrekImageBase):
     """Schema for creating a trek image."""
+
     pass
 
 
 class TrekImageResponse(TrekImageBase):
     """Schema for trek image response."""
+
     id: int
     trek_id: int
 
@@ -81,8 +91,10 @@ class TrekImageResponse(TrekImageBase):
 # Trek FAQ Schemas
 # ============================================
 
+
 class TrekFAQBase(BaseModel):
     """Base schema for trek FAQ."""
+
     question: str = Field(..., min_length=1, max_length=500)
     answer: str = Field(..., min_length=1)
     display_order: int = Field(default=0, ge=0)
@@ -90,11 +102,13 @@ class TrekFAQBase(BaseModel):
 
 class TrekFAQCreate(TrekFAQBase):
     """Schema for creating a trek FAQ."""
+
     pass
 
 
 class TrekFAQResponse(TrekFAQBase):
     """Schema for trek FAQ response."""
+
     id: int
     trek_id: int
     created_at: datetime
@@ -108,8 +122,10 @@ class TrekFAQResponse(TrekFAQBase):
 # Trek Schemas
 # ============================================
 
+
 class TrekBase(BaseModel):
     """Base schema for trek."""
+
     name: str = Field(..., min_length=1, max_length=255)
     slug: str = Field(..., min_length=1, max_length=255)
     short_description: Optional[str] = None
@@ -123,6 +139,8 @@ class TrekBase(BaseModel):
     gallery: Optional[List[str]] = None
     status: str = Field(default="draft", pattern="^(draft|published|archived|seasonal)$")
     featured: bool = False
+    best_seller: bool = False
+    display_order: int = Field(default=0, ge=0)
     location: str = Field(..., min_length=1)
     start_point: Optional[str] = Field(None, max_length=120)
     end_point: Optional[str] = Field(None, max_length=120)
@@ -146,8 +164,13 @@ class TrekBase(BaseModel):
     quiz_share_line: Optional[str] = Field(None, max_length=255)
 
     @field_validator(
-        "start_point", "end_point", "pickup_city", "pickup_time", "quiz_persona",
-        "quiz_share_line", mode="before",
+        "start_point",
+        "end_point",
+        "pickup_city",
+        "pickup_time",
+        "quiz_persona",
+        "quiz_share_line",
+        mode="before",
     )
     @classmethod
     def blank_route_to_none(cls, value: Optional[str]) -> Optional[str]:
@@ -164,6 +187,7 @@ class TrekBase(BaseModel):
 
 class TrekCreate(TrekBase):
     """Schema for creating a trek."""
+
     guide_id: Optional[int] = None
     rating: Optional[float] = Field(default=0.0, ge=0.0, le=5.0)
     review_count: Optional[int] = Field(default=0, ge=0)
@@ -174,11 +198,14 @@ class TrekCreate(TrekBase):
 
 class TrekUpdate(BaseModel):
     """Schema for updating a trek."""
+
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     slug: Optional[str] = Field(None, min_length=1, max_length=255)
     short_description: Optional[str] = None
     description: Optional[str] = None
-    difficulty: Optional[str] = Field(None, pattern="^(easy|moderate|difficult|challenging|extreme)$")
+    difficulty: Optional[str] = Field(
+        None, pattern="^(easy|moderate|difficult|challenging|extreme)$"
+    )
     duration: Optional[int] = Field(None, ge=1)
     max_altitude: Optional[int] = Field(None, ge=0)
     distance: Optional[float] = Field(None, ge=0)
@@ -187,6 +214,8 @@ class TrekUpdate(BaseModel):
     gallery: Optional[List[str]] = None
     status: Optional[str] = Field(None, pattern="^(draft|published|archived|seasonal)$")
     featured: Optional[bool] = None
+    best_seller: Optional[bool] = None
+    display_order: Optional[int] = Field(None, ge=0)
     location: Optional[str] = None
     start_point: Optional[str] = Field(None, max_length=120)
     end_point: Optional[str] = Field(None, max_length=120)
@@ -215,8 +244,13 @@ class TrekUpdate(BaseModel):
     faqs: Optional[List[TrekFAQCreate]] = None
 
     @field_validator(
-        "start_point", "end_point", "pickup_city", "pickup_time", "quiz_persona",
-        "quiz_share_line", mode="before",
+        "start_point",
+        "end_point",
+        "pickup_city",
+        "pickup_time",
+        "quiz_persona",
+        "quiz_share_line",
+        mode="before",
     )
     @classmethod
     def blank_route_to_none(cls, value: Optional[str]) -> Optional[str]:
@@ -233,6 +267,7 @@ class TrekUpdate(BaseModel):
 
 class TrekResponse(BaseModel):
     """Schema for trek response."""
+
     id: int
     name: str
     slug: str
@@ -247,6 +282,8 @@ class TrekResponse(BaseModel):
     gallery: Optional[List[str]] = None
     status: str
     featured: bool
+    best_seller: bool = False
+    display_order: int = 0
     location: str
     start_point: Optional[str] = None
     end_point: Optional[str] = None
@@ -281,6 +318,7 @@ class TrekResponse(BaseModel):
 
 class TrekDetailResponse(TrekResponse):
     """Schema for detailed trek response with relationships."""
+
     itinerary: List[ItineraryDayResponse] = []
     images: List[TrekImageResponse] = []
     faqs: List[TrekFAQResponse] = []
@@ -292,6 +330,7 @@ class TrekDetailResponse(TrekResponse):
 
 class TrekListResponse(BaseModel):
     """Schema for trek list (simplified)."""
+
     id: int
     name: str
     slug: str
@@ -304,6 +343,8 @@ class TrekListResponse(BaseModel):
     featured_image: Optional[str] = None
     status: str
     featured: bool
+    best_seller: bool = False
+    display_order: int = 0
     location: str
     best_season: List[str] = Field(default_factory=list)
     pickup_city: Optional[str] = None
