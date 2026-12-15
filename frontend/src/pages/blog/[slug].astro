@@ -63,6 +63,18 @@ if (!post) {
 
 // Use categoryName from API (already resolved on the backend)
 const categoryLabel = post.categoryName || post.category || 'General';
+// Category slug for the badge link. Newer APIs send categorySlug; otherwise
+// resolve it from categoryId against the category list.
+let categorySlug: string | null = post.categorySlug || null;
+if (!categorySlug && post.categoryId) {
+  try {
+    const cats = await blogApi.getCategories(true);
+    categorySlug = cats?.find((c) => c.id === post.categoryId)?.slug || null;
+  } catch (error) {
+    console.error('Error resolving blog category slug:', error);
+  }
+}
+if (!categorySlug && post.category) categorySlug = post.category;
 
 const formatDate = (dateStr: string) => {
   if (!dateStr) return '';
@@ -151,7 +163,7 @@ try {
           </nav>
 
           <a
-            href={`/blog?category=${post.category}`}
+            href={categorySlug ? '/blog/category/' + encodeURIComponent(categorySlug) : '/blog'}
             class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-500 text-white rounded-full text-sm font-medium mb-6 hover:bg-primary-400 transition-colors"
           >
             {categoryLabel}

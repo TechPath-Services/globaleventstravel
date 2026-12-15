@@ -28,11 +28,14 @@ def list_categories(
     active_only: bool = Query(False),
     db: Session = Depends(get_db),
 ):
-    """Get flat list of all categories."""
-    categories = blog_category_crud.get_multi(db, limit=1000)
-    if active_only:
-        categories = [c for c in categories if c.is_active]
-    return [BlogCategoryResponse.model_validate(c) for c in categories]
+    """Get flat list of all categories with published post counts (single grouped query)."""
+    categories_with_counts = blog_category_crud.get_all_with_counts(db, active_only=active_only)
+    return [
+        BlogCategoryResponse.model_validate(item["category"]).model_copy(
+            update={"post_count": item["post_count"]}
+        )
+        for item in categories_with_counts
+    ]
 
 
 @router.get("/categories/tree", response_model=List[BlogCategoryTreeResponse])
