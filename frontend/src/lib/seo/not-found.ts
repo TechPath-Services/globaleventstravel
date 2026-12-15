@@ -1,3 +1,5 @@
+import { gtmHeadScript, gtmNoscriptIframe, resolveGtmId } from '@/lib/gtm';
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -9,9 +11,13 @@ function escapeHtml(value: string): string {
 export function notFoundResponse(options?: { title?: string; message?: string }): Response {
   const title = options?.title ?? 'Page not found';
   const message = options?.message ?? 'That page does not exist. Try a trek or a guide from the links below.';
+  const gtmId = resolveGtmId();
+  const gtmHead = gtmId ? `<script>${gtmHeadScript(gtmId)}</script>` : '';
+  const gtmBody = gtmId ? gtmNoscriptIframe(gtmId) : '';
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
+  ${gtmHead}
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${escapeHtml(title)} | Global Events Travels</title>
@@ -27,6 +33,7 @@ export function notFoundResponse(options?: { title?: string; message?: string })
   </style>
 </head>
 <body>
+  ${gtmBody}
   <main>
     <p>Global Events Travels</p>
     <h1>${escapeHtml(title)}</h1>
