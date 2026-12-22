@@ -11,6 +11,7 @@ import TrekLeadForm from '@/components/forms/TrekLeadForm';
 import MobileStickyForm from '@/components/forms/MobileStickyForm';
 import TrekCard from '@/components/trek/TrekCard.astro';
 import TrekHero from '@/components/trek/TrekHero.astro';
+import TrekFactsAtAGlance from '@/components/trek/TrekFactsAtAGlance.astro';
 import { renderContent } from '@/lib/markdown';
 import { loadCities, loadSettings } from '@/lib/marketing/server';
 import { studentDiscountAmount } from '@/lib/marketing/discount';
@@ -20,7 +21,7 @@ import { notFoundResponse } from '@/lib/seo/not-found';
 import { selectRelatedGuides, trekSearchQuery } from '@/lib/seo/mentions';
 import { preferCanonicalPosts } from '@/lib/seo/redirects';
 import { heroImageAttrs } from '@/lib/seo/images';
-import { trekDocumentTitle, trekMetaDescription, trekStructuredData } from '@/lib/seo/trek-structured-data';
+import { formatTrekUpdatedLabel, trekDocumentTitle, trekMetaDescription, trekStructuredData } from '@/lib/seo/trek-structured-data';
 import { resolveItineraryPdfUrl } from '@/lib/itinerary-download';
 
 // Enable SSR for this page - fetch trek data dynamically at request time
@@ -77,7 +78,9 @@ if (!trek) {
 }
 
 const difficultyInfo = DIFFICULTY_LABELS[trek.difficulty] || DIFFICULTY_LABELS.moderate;
-const itineraryPdfUrl = resolveItineraryPdfUrl(trek.itinerary_pdf_url);
+const rawItineraryPdfUrl = resolveItineraryPdfUrl(trek.itinerary_pdf_url);
+const brochurePath = rawItineraryPdfUrl ? `/brochures/${trek.slug}.pdf` : '';
+const updatedInfo = formatTrekUpdatedLabel(trek.updated_at, trek.created_at);
 
 const formatPrice = (price: number) => {
   return new Intl.NumberFormat('en-IN', {
@@ -194,9 +197,14 @@ const openBatchCount = batches.filter(b => !b.is_sold_out).length;
 const pageTitle = trekDocumentTitle(trek, startingPrice);
 const pageDescription = trekMetaDescription(trek, startingPrice);
 const canonicalOrigin = Astro.site?.origin ?? Astro.url.origin;
+const itineraryPdfUrl = brochurePath ? new URL(brochurePath, canonicalOrigin).href : '';
+const officialPhone = siteConfig.phone || '+91 63833 13359';
+const officialEmail = siteConfig.email || 'info@globaleventstravels.com';
 const trekJsonLd = trekStructuredData(trek, {
   origin: canonicalOrigin,
   providerName: siteConfig.name,
+  providerPhone: officialPhone,
+  providerEmail: officialEmail,
   price: startingPrice,
   soldOut: batches.length > 0 && openBatchCount === 0,
   validFrom: offerValidFrom,
@@ -253,6 +261,8 @@ const isWinterTrek = bestSeason.some((s) => winterMonths.some((m) => s.toLowerCa
     isWinterTrek={isWinterTrek}
     routeFrom={routeFrom}
     routeTo={routeTo}
+    updatedLabel={updatedInfo?.label}
+    updatedIso={updatedInfo?.iso}
   />
 
   <!-- Main Content -->
@@ -590,6 +600,21 @@ const isWinterTrek = bestSeason.some((s) => winterMonths.some((m) => s.toLowerCa
             </div>
           )}
 
+          <!-- Safety, Gear & Cancellation at a Glance -->
+          <TrekFactsAtAGlance
+            trekName={trek.name}
+            trekSlug={trek.slug}
+            includes={trek.includes ?? []}
+            groupSizeMin={trek.group_size_min}
+            groupSizeMax={trek.group_size_max}
+            brochurePath={brochurePath || null}
+            updatedLabel={updatedInfo?.label}
+            updatedIso={updatedInfo?.iso}
+            phone={officialPhone}
+            email={officialEmail}
+            whatsappHref={`${whatsappBaseUrl}?text=${whatsappTrekMessage}`}
+          />
+
           <!-- FAQ Section -->
           {trek.faqs && trek.faqs.length > 0 && (
             <div class="bg-white rounded-xl border border-neutral-200 p-6">
@@ -721,7 +746,7 @@ const isWinterTrek = bestSeason.some((s) => winterMonths.some((m) => s.toLowerCa
   {relatedGuides.length > 0 && (
     <section class="section bg-white border-t border-neutral-100" aria-labelledby="related-guides-heading">
       <div class="container-custom">
-        <h2 id="related-guides-heading" class="text-3xl font-bold text-neutral-900 mb-3">Related guides</h2>
+        <h2 id="related-guides-heading" class="text-3xl font-bold text-neutral-900 mb-3">Related {trek.name} Guides</h2>
         <p class="text-neutral-600 max-w-2xl mb-8">
           Published articles that mention {trek.name}.
         </p>

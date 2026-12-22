@@ -1,0 +1,160 @@
+---
+interface Props {
+  trekName: string;
+  trekSlug: string;
+  includes: string[];
+  groupSizeMin?: number | null;
+  groupSizeMax?: number | null;
+  brochurePath?: string | null;
+  updatedLabel?: string | null;
+  updatedIso?: string | null;
+  phone: string;
+  email: string;
+  whatsappHref: string;
+}
+
+const {
+  trekName,
+  includes,
+  groupSizeMin,
+  groupSizeMax,
+  brochurePath,
+  updatedLabel,
+  updatedIso,
+  phone,
+  email,
+  whatsappHref,
+} = Astro.props;
+
+const SAFETY_GEAR_RE =
+  /guide|leader|first\s*aid|medical|oxygen|gear|tent|sleeping|gaiter|crampon|microspike|rope|permit|meal|hygiene|safety/i;
+
+const highlightedInclusions = includes.filter((item) => SAFETY_GEAR_RE.test(item)).slice(0, 6);
+const displayInclusions = highlightedInclusions.length > 0 ? highlightedInclusions : includes.slice(0, 5);
+
+const hasGroupSize =
+  typeof groupSizeMin === 'number' &&
+  typeof groupSizeMax === 'number' &&
+  groupSizeMin > 0 &&
+  groupSizeMax >= groupSizeMin;
+---
+
+<section
+  class="bg-white rounded-xl border border-neutral-200 overflow-hidden"
+  aria-labelledby="safety-gear-cancellation-heading"
+>
+  <div class="bg-secondary-900 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 id="safety-gear-cancellation-heading" class="text-xl font-bold text-white leading-tight">
+        Safety, Gear &amp; Cancellation at a Glance
+      </h2>
+      <p class="text-sm text-white/80 mt-0.5">
+        Verified package details and booking policies for {trekName}
+      </p>
+    </div>
+    {updatedLabel && (
+      <time
+        datetime={updatedIso || undefined}
+        class="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/20 px-3 py-1 text-xs font-medium text-white"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-primary-400" aria-hidden="true"></span>
+        {updatedLabel}
+      </time>
+    )}
+  </div>
+
+  <div class="p-6 grid md:grid-cols-2 gap-6">
+    <!-- Column 1: Included Gear, Support & Brochure -->
+    <div class="space-y-4">
+      <h3 class="text-base font-bold text-secondary-900 flex items-center gap-2">
+        <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary-50 text-primary-600" aria-hidden="true">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        </span>
+        Included Support &amp; Gear
+      </h3>
+
+      {displayInclusions.length > 0 && (
+        <ul class="space-y-2 text-sm text-neutral-700">
+          {displayInclusions.map((item) => (
+            <li class="flex items-start gap-2">
+              <svg class="w-4 h-4 text-primary-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {hasGroupSize && (
+        <p class="text-sm text-neutral-600 bg-neutral-50 border border-neutral-200 rounded-lg px-3.5 py-2.5">
+          <strong class="text-secondary-900">Typical batch size:</strong> {groupSizeMin}–{groupSizeMax} trekkers
+        </p>
+      )}
+
+      {brochurePath && (
+        <div class="pt-1">
+          <a
+            href={brochurePath}
+            target="_blank"
+            rel="noopener"
+            class="inline-flex items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 px-4 py-2.5 text-sm font-semibold text-primary-700 hover:bg-primary-100 hover:border-primary-300 transition-colors"
+          >
+            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3M4 16V6a2 2 0 012-2h8.5L20 9.5V16a2 2 0 01-2 2H6a2 2 0 01-2-2z" />
+            </svg>
+            <span>Download Official Itinerary Brochure (PDF)</span>
+          </a>
+        </div>
+      )}
+    </div>
+
+    <!-- Column 2: Cancellation Policy & Direct Contact -->
+    <div class="space-y-4">
+      <h3 class="text-base font-bold text-secondary-900 flex items-center gap-2">
+        <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary-50 text-primary-600" aria-hidden="true">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </span>
+        Cancellation &amp; Refund Policy
+      </h3>
+
+      <dl class="space-y-2 text-sm text-neutral-700">
+        <div class="flex items-start justify-between gap-3 rounded-lg bg-neutral-50 border border-neutral-200 px-3.5 py-2">
+          <dt class="font-semibold text-secondary-900 shrink-0">15+ days prior</dt>
+          <dd class="text-right text-neutral-600">Full refund (minus non-refundable transaction charges)</dd>
+        </div>
+        <div class="flex items-start justify-between gap-3 rounded-lg bg-neutral-50 border border-neutral-200 px-3.5 py-2">
+          <dt class="font-semibold text-secondary-900 shrink-0">7–14 days prior</dt>
+          <dd class="text-right text-neutral-600">50% refund of total trip cost</dd>
+        </div>
+        <div class="flex items-start justify-between gap-3 rounded-lg bg-neutral-50 border border-neutral-200 px-3.5 py-2">
+          <dt class="font-semibold text-secondary-900 shrink-0">Under 7 days</dt>
+          <dd class="text-right text-neutral-600">No refund (rescheduling assisted where possible)</dd>
+        </div>
+      </dl>
+
+      <p class="text-xs text-neutral-500">
+        <a href="/cancellation-refund" class="font-semibold text-primary-600 hover:text-primary-700 underline underline-offset-2">
+          Read full Cancellation &amp; Refund Policy →
+        </a>
+      </p>
+
+      <div class="pt-2 border-t border-neutral-100 text-sm text-neutral-600 space-y-1">
+        <p class="font-semibold text-secondary-900">Need live snow/weather or batch confirmation?</p>
+        <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" class="font-medium text-primary-600 hover:text-primary-700">
+            Call / WhatsApp {phone}
+          </a>
+          <span class="text-neutral-300" aria-hidden="true">|</span>
+          <a href={`mailto:${email}`} class="font-medium text-secondary-700 hover:text-secondary-900">
+            {email}
+          </a>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
