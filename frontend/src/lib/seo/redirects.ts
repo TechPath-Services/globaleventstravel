@@ -143,6 +143,7 @@ export const LEGACY_EXACT_REDIRECTS: Record<string, string> = {
   ...KEDARKANTHA_DEAL_REDIRECTS,
   '/guides': '/blog',
   '/wp-content/uploads/2024/10/kedarkantha-get.pdf': '/treks/kedarkantha',
+  '/wp-content/uploads/2024/10/kuari-pass-trek-get.pdf': '/treks/kuari-pass-trek',
   '/tag/kheerganga-lodging-tips':
     '/blog/unlock-the-ultimate-hiking-experience-with-these-kheerganga-lodging-tips',
   '/blog/best-budget-himalayan-treks-under-10000-in-2026':
@@ -153,6 +154,59 @@ export const LEGACY_EXACT_REDIRECTS: Record<string, string> = {
 
 /** Published trek slugs the alias map must point at. Checked against sitemap entries in tests. */
 export const TREK_ALIAS_TARGET_SLUGS = ['kuari-pass-trek', 'sar-pass-trek', 'kedarkantha'] as const;
+
+/**
+ * Ordered filename keyword matchers for legacy WordPress brochure PDFs under
+ * `/wp-content/uploads/.../*.pdf`. More specific multi-word treks come first so
+ * e.g. "kuari-pass-pangarchulla" or "kasol-kheerganga" match the exact trek page.
+ */
+const LEGACY_WP_PDF_RULES: ReadonlyArray<{ pattern: RegExp; target: string }> = [
+  { pattern: /pangarchulla/, target: '/treks/kuari-pass-pangarchulla-trek' },
+  { pattern: /(?:kuari|kauri).*rishikesh/, target: '/treks/kuari-pass-trek-from-rishikesh' },
+  { pattern: /(?:kuari|kauri)/, target: '/treks/kuari-pass-trek' },
+  { pattern: /(?:bunbuni|buni-buni).*kheerganga/, target: '/treks/buni-buni-kheerganga-trek' },
+  { pattern: /(?:bunbuni|buni-buni).*delhi/, target: '/treks/bunbuni-pass-trek-from-delhi' },
+  { pattern: /(?:bunbuni|buni-buni)/, target: '/treks/bunbuni-pass-trek' },
+  { pattern: /kasol.*kheerganga|kheerganga.*kasol/, target: '/treks/kasol-with-kheerganga-trek' },
+  { pattern: /kheerganga|khirganga/, target: '/treks/kheerganga-trek' },
+  { pattern: /kedarkantha/, target: '/treks/kedarkantha' },
+  { pattern: /brahmatal/, target: '/treks/brahmatal-trek' },
+  { pattern: /dayara(?:-bugyal)?/, target: '/treks/dayara-bugyal-trek' },
+  { pattern: /hampta/, target: '/treks/hampta-pass-trek' },
+  { pattern: /sar-pass/, target: '/treks/sar-pass-trek' },
+  { pattern: /beas-kund/, target: '/treks/beas-kund-trek' },
+  { pattern: /bhrigu/, target: '/treks/bhrigu-lake-trek' },
+  { pattern: /har-ki-dun|harkidun/, target: '/treks/har-ki-dun-trek' },
+  { pattern: /valley-of-flowers|vof/, target: '/treks/valley-of-flowers-trek' },
+  { pattern: /kashmir-great-lakes|kgl/, target: '/treks/kashmir-great-lakes-trek' },
+  { pattern: /chopta|tungnath|chandrashila/, target: '/treks/chopta-tungnath-trek' },
+  { pattern: /gaumukh|gomukh|tapovan/, target: '/treks/gaumukh-tapovan-trek' },
+  { pattern: /pin-bhaba/, target: '/treks/pin-bhaba-pass-trek' },
+  { pattern: /buran-ghati/, target: '/treks/buran-ghati-trek' },
+  { pattern: /bali-pass/, target: '/treks/bali-pass-trek' },
+  { pattern: /phulara/, target: '/treks/phulara-ridge-trek' },
+  { pattern: /roopkund/, target: '/treks/roopkund-trek' },
+  { pattern: /friendship-peak/, target: '/expeditions/friendship-peak' },
+  { pattern: /black-peak|kalanag/, target: '/expeditions/black-peak' },
+];
+
+/**
+ * Match any legacy `/wp-content/uploads/.../*.pdf` URL to its live trek page by
+ * normalized filename keywords, falling back to `/treks` instead of 404.
+ */
+export function resolveLegacyWpPdfRedirect(normalizedLowerPath: string): string | null {
+  if (!normalizedLowerPath.startsWith('/wp-content/uploads/') || !normalizedLowerPath.endsWith('.pdf')) {
+    return null;
+  }
+  const filename = normalizedLowerPath.slice(normalizedLowerPath.lastIndexOf('/') + 1, -4);
+  const stem = filename.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (stem) {
+    for (const rule of LEGACY_WP_PDF_RULES) {
+      if (rule.pattern.test(stem)) return rule.target;
+    }
+  }
+  return '/treks';
+}
 
 const STATIC_ASSET = /\.(?:css|js|mjs|map|woff2?|ttf|eot|ico|png|jpe?g|gif|svg|webp|avif|xml|txt)$/i;
 
@@ -188,7 +242,7 @@ export function resolveRedirect(pathname: string, search = ''): string | null {
 
   if (STATIC_ASSET.test(key) && !key.startsWith('/wp-content/')) return null;
 
-  let target: string | null = LEGACY_EXACT_REDIRECTS[key] ?? null;
+  let target: string | null = LEGACY_EXACT_REDIRECTS[key] ?? resolveLegacyWpPdfRedirect(key);
 
   if (!target && (key === '/tag' || key.startsWith('/tag/'))) target = '/blog';
   if (!target && (key === '/author' || key.startsWith('/author/'))) target = '/blog';
@@ -208,3 +262,4 @@ export function productTrekRedirect(slug: string, trekExists: boolean): string |
   if (!trekExists || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(clean)) return null;
   return `/treks/${clean}`;
 }
+

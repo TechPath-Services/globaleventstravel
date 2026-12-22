@@ -17,12 +17,15 @@ import {
   kuariCorrectedSlug,
   preferCanonicalPosts,
   productTrekRedirect,
+  resolveLegacyWpPdfRedirect,
   resolveRedirect,
   rewriteKauriBlogHrefs,
 } from './redirects';
 import { renderRobotsTxt } from './robots';
 import {
   expeditionStructuredData,
+  formatTrekUpdatedLabel,
+  isoDateOnly,
   siteGraphJsonLd,
   trekDocumentTitle,
   trekMetaDescription,
@@ -107,7 +110,14 @@ describe('redirects', () => {
     expect(resolveRedirect('/blog/bunbuni-kheerganga-trek-vs-basic-kheerganga-2026/')).toBe(
       '/blog/bunbuni-kheerganga-trek-vs-basic-kheerganga-2026',
     );
-    expect(resolveRedirect('/wp-content/uploads/2024/10/KEADARNATH-YATRA-GET.pdf')).toBeNull();
+    expect(resolveRedirect('/wp-content/uploads/2024/10/KUARI-PASS-TREK-GET.pdf')).toBe('/treks/kuari-pass-trek');
+    expect(resolveRedirect('/wp-content/uploads/2024/10/KUARI-PASS-TREK-GET.pdf', '?utm_source=chatgpt.com')).toBe('/treks/kuari-pass-trek?utm_source=chatgpt.com');
+    expect(resolveRedirect('/wp-content/uploads/2024/10/BRAHMATAL-TREK-2024.pdf')).toBe('/treks/brahmatal-trek');
+    expect(resolveRedirect('/wp-content/uploads/2023/11/kasol_kheerganga_itinerary.pdf')).toBe('/treks/kasol-with-kheerganga-trek');
+    expect(resolveRedirect('/wp-content/uploads/2024/05/Dayara-Bugyal.pdf')).toBe('/treks/dayara-bugyal-trek');
+    expect(resolveRedirect('/wp-content/uploads/2024/10/KEADARNATH-YATRA-GET.pdf')).toBe('/treks');
+    expect(resolveLegacyWpPdfRedirect('/wp-content/uploads/2024/10/hampta-pass-get.pdf')).toBe('/treks/hampta-pass-trek');
+    expect(resolveLegacyWpPdfRedirect('/treks/kuari-pass-trek')).toBeNull();
     expect(resolveRedirect('/product/dayara-bugyal-trek/')).toBe('/product/dayara-bugyal-trek');
   });
 
@@ -270,6 +280,47 @@ describe('trek structured data', () => {
       return Array.isArray(type) ? type : type ? [type] : [];
     });
   }
+
+  it('includes freshness dates, ISO duration, and provider contact when present', () => {
+    const dated = trekStructuredData(
+      {
+        ...kedarkantha,
+        created_at: '2026-04-28T09:45:11',
+        updated_at: '2026-12-22T05:37:40',
+      },
+      {
+        ...provider,
+        providerPhone: '+91 63833 13359',
+        providerEmail: 'info@globaleventstravels.com',
+      },
+    );
+    const graph = dated['@graph'] as Record<string, unknown>[];
+    const trip = graph.find((node) => node['@type'] === 'TouristTrip');
+
+    expect(trip).toMatchObject({
+      '@type': 'TouristTrip',
+      duration: 'P6D',
+      datePublished: '2026-04-28',
+      dateModified: '2026-12-22',
+      provider: {
+        '@type': 'Organization',
+        name: 'Global Events Travels',
+        url: 'https://globaleventstravels.com',
+        telephone: '+91 63833 13359',
+        email: 'info@globaleventstravels.com',
+      },
+    });
+    expect(formatTrekUpdatedLabel('2026-12-22T05:37:40', '2026-04-28T09:45:11')).toEqual({
+      label: 'Updated December 2026',
+      iso: '2026-12-22',
+    });
+    expect(formatTrekUpdatedLabel(null, '2026-04-28T09:45:11')).toEqual({
+      label: 'Updated April 2026',
+      iso: '2026-04-28',
+    });
+    expect(formatTrekUpdatedLabel(null, null)).toBeNull();
+    expect(isoDateOnly('not-a-date')).toBeUndefined();
+  });
 
   it('builds TouristTrip, an INR offer, breadcrumbs, and FAQ without a Product type', () => {
     const data = trekStructuredData(kedarkantha, { ...provider, validFrom: '2026-11-14' });
