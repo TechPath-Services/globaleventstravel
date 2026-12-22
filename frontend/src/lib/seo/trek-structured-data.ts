@@ -33,11 +33,16 @@ export interface TrekSeoSource extends TrekRef {
   /** Individual reviews. These take precedence over the stored average. */
   reviews?: TrekReview[] | null;
   itinerary?: { day?: number; title?: string | null }[] | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  published_at?: string | null;
 }
 
 export interface TrekStructuredOptions {
   origin: string;
   providerName: string;
+  providerPhone?: string | null;
+  providerEmail?: string | null;
   price: number;
   soldOut?: boolean;
   /** Next departure date (YYYY-MM-DD) when a batch exists. */
@@ -160,6 +165,37 @@ function departureDate(value?: string | null): string | undefined {
   return match?.[1];
 }
 
+export function isoDateOnly(value?: string | null): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  const direct = /^(\d{4}-\d{2}-\d{2})/.exec(trimmed);
+  if (direct) return direct[1];
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return undefined;
+  return parsed.toISOString().slice(0, 10);
+}
+
+/**
+ * Format a trek's real `updated_at` (or `created_at`) timestamp into a human
+ * freshness label like "Updated December 2026" and ISO date "2026-12-22".
+ * Returns null when no valid timestamp is present.
+ */
+export function formatTrekUpdatedLabel(
+  updatedAt?: string | null,
+  createdAt?: string | null,
+): { label: string; iso: string } | null {
+  const iso = isoDateOnly(updatedAt) ?? isoDateOnly(createdAt);
+  if (!iso) return null;
+  const parsed = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const monthYear = parsed.toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return { label: `Updated ${monthYear}`, iso };
+}
+
 function clipText(value: string, max: number): string {
   if (value.length <= max) return value;
   const cut = value.slice(0, max - 1);
@@ -197,18 +233,29 @@ export function trekStructuredData(trek: TrekSeoSource, options: TrekStructuredO
   const days = (trek.itinerary ?? []).filter((day) => day.title?.trim());
   const validFrom = departureDate(options.validFrom);
 
+  const datePublished = isoDateOnly(trek.published_at) ?? isoDateOnly(trek.created_at);
+  const dateModified = isoDateOnly(trek.updated_at) ?? datePublished;
+  const provider: Record<string, unknown> = {
+    '@type': 'Organization',
+    name: options.providerName,
+    url: origin,
+  };
+  if (options.providerPhone?.trim()) provider.telephone = options.providerPhone.trim();
+  if (options.providerEmail?.trim()) provider.email = options.providerEmail.trim();
+
+  const tripId = `${pageUrl}#trip`;
   const trip: Record<string, unknown> = {
     '@type': 'TouristTrip',
-    name: kind === 'expedition' ? trek.name.trim() : nameWithTrek(trek.name),
+    '@id': tripId,
+    name: trek.name,
     description,
     url: pageUrl,
     touristType: kind === 'expedition' ? 'Mountaineer' : 'Himalayan trekker',
-    provider: {
-      '@type': 'Organization',
-      name: options.providerName,
-      url: origin,
-    },
+    provider,
   };
+  if (trek.duration && trek.duration > 0) trip.duration = `P${Math.round(trek.duration)}D`;
+  if (datePublished) trip.datePublished = datePublished;
+  if (dateModified) trip.dateModified = dateModified;
   if (image) trip.image = image;
   if (trek.location) trip.areaServed = trek.location;
   if (days.length > 0) {
@@ -325,3 +372,4 @@ export function siteGraphJsonLd(input: {
     ],
   };
 }
+

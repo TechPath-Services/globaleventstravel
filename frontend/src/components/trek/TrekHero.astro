@@ -18,6 +18,8 @@ interface Props {
   isWinterTrek: boolean;
   routeFrom?: string;
   routeTo?: string;
+  updatedLabel?: string;
+  updatedIso?: string;
 }
 
 const {
@@ -36,6 +38,8 @@ const {
   isWinterTrek,
   routeFrom,
   routeTo,
+  updatedLabel,
+  updatedIso,
 } = Astro.props;
 
 const titleWords = trek.name.trim().split(/\s+/);
@@ -160,6 +164,15 @@ const heroImage = heroImageAttrs(featuredImage, { width: 1920, height: 600 });
               <svg class="h-4 w-4 flex-none text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" stroke-width="1.8" /><path d="M8 3v4m8-4v4M7 11h10m-7 4h4" stroke-width="1.8" stroke-linecap="round" /></svg>
               Best season: {seasonLabel}
             </span>
+          )}
+          {updatedLabel && (
+            <time
+              datetime={updatedIso || undefined}
+              class="inline-flex items-center gap-1.5 text-white/85 sm:border-l sm:border-white/35 sm:pl-4"
+            >
+              <span class="h-1.5 w-1.5 rounded-full bg-primary-400" aria-hidden="true"></span>
+              {updatedLabel}
+            </time>
           )}
         </div>
 
