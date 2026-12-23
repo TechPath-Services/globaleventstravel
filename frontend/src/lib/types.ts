@@ -470,3 +470,113 @@ export interface DepartureCity {
   updated_at: string;
 }
 
+
+
+// ============================================
+// Dynamic SEO Pages & Redirects
+// ============================================
+
+export interface SeoPageFaq {
+  question: string;
+  answer: string;
+}
+
+export interface SeoPageHowTo {
+  step: string;
+  text: string;
+}
+
+export interface SeoPageRelatedLink {
+  title: string;
+  url: string;
+  type?: string | null;
+}
+
+export interface ResolvedTrekBatch {
+  id: number;
+  start_date: string;
+  end_date: string;
+  total_seats: number;
+  booked_seats: number;
+  available_seats: number;
+  price_override?: number | null;
+}
+
+export interface ResolvedTrek {
+  id: number;
+  name: string;
+  slug: string;
+  short_description?: string | null;
+  difficulty: string;
+  duration: number;
+  max_altitude: number;
+  distance?: number | null;
+  price: number;
+  featured_image?: string | null;
+  location: string;
+  pickup_city?: string | null;
+  best_season: string[];
+  rating: number;
+  review_count: number;
+  best_seller: boolean;
+  featured: boolean;
+  next_batch?: ResolvedTrekBatch | null;
+  upcoming_batches_count: number;
+}
+
+export interface SeoPageListItem {
+  id: number;
+  slug: string;
+  page_type: string;
+  title: string;
+  h1?: string | null;
+  answer_summary?: string | null;
+  hero_image?: string | null;
+  status: string;
+  noindex: boolean;
+  seo_score?: number | null;
+  published_at?: string | null;
+  updated_at: string;
+  created_at: string;
+}
+
+export interface SeoPagePublic {
+  id: number;
+  slug: string;
+  page_type: string;
+  title: string;
+  h1?: string | null;
+  subtitle?: string | null;
+  hero_image?: string | null;
+  hero_image_alt?: string | null;
+  answer_summary?: string | null;
+  intro_html?: string | null;
+  body_html?: string | null;
+  howto?: SeoPageHowTo[] | null;
+  min_treks: number;
+  faqs?: SeoPageFaq[] | null;
+  related_links?: SeoPageRelatedLink[] | null;
+  meta_title?: string | null;
+  meta_description?: string | null;
+  focus_keyword?: string | null;
+  canonical_url?: string | null;
+  og_image?: string | null;
+  noindex: boolean;
+  effective_noindex: boolean;
+  schema_type: string;
+  status: string;
+  published_at?: string | null;
+  last_reviewed_at?: string | null;
+  seo_score?: number | null;
+  created_at: string;
+  updated_at: string;
+  resolved_treks: ResolvedTrek[];
+}
+
+export interface SeoRedirectRule {
+  id: number;
+  source_path: string;
+  target_url: string;
+  status_code: number;
+  is_active: boolean;
+}
