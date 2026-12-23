@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { useUIStore } from "@/store/ui.store";
 import {
@@ -174,28 +174,26 @@ const navigationSections: NavigationSection[] = [
   },
 ];
 
-// Find parent items that have children
-const getParentItemNames = (sections: NavigationSection[]): string[] => {
-  const parents: string[] = [];
-  sections.forEach((section) => {
-    section.items.forEach((item) => {
-      if (item.children && item.children.length > 0) {
-        parents.push(item.name);
-      }
-    });
-  });
-  return parents;
-};
-
 export function Sidebar() {
   const pathname = usePathname();
   const { sidebarOpen, toggleSidebar } = useUIStore();
   
-  // Get parent items that have children
-  const parentNames = useMemo(() => getParentItemNames(navigationSections), []);
-  
-  // Initialize expanded items - only include actual parent items
-  const [expandedItems, setExpandedItems] = useState<Set<string>>(() => new Set(parentNames));
+  // Parent groups start collapsed unless the current route is inside them.
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(() => {
+    const activeParents = new Set<string>();
+    navigationSections.forEach((section) => {
+      section.items.forEach((item) => {
+        if (!item.children || item.children.length === 0) return;
+        const childActive = item.children.some((child) => {
+          if (!child.href) return false;
+          if (child.href === "/dashboard") return pathname === "/dashboard";
+          return pathname === child.href || pathname.startsWith(child.href + "/");
+        });
+        if (childActive) activeParents.add(item.name);
+      });
+    });
+    return activeParents;
+  });
 
   // Helper function to check if an item or any of its children match the current path
   const isActive = (item: NavigationItem): boolean => {
@@ -342,7 +340,7 @@ export function Sidebar() {
       
       <aside
         className={cn(
-          "fixed left-0 top-0 z-40 h-screen bg-gray-900 transition-all duration-300",
+          "fixed left-0 top-0 z-40 flex h-screen flex-col bg-gray-900 transition-all duration-300",
           // Mobile: slide in/out from left
           "max-lg:translate-x-0 max-lg:w-64",
           !sidebarOpen && "max-lg:-translate-x-full",
@@ -352,7 +350,7 @@ export function Sidebar() {
         )}
       >
       {/* Logo */}
-      <div className="flex h-16 items-center justify-between border-b border-gray-800 px-4">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-gray-800 px-4">
         <Link href="/dashboard" className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-600">
             <Mountain className="h-6 w-6 text-white" />
@@ -375,12 +373,12 @@ export function Sidebar() {
       </div>
 
       {/* Navigation */}
-      <nav className="mt-6 px-3">
+      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-6">
         {navigationSections.map((section, index) => renderSection(section, index))}
       </nav>
 
-      {/* Settings at bottom */}
-      <div className="absolute bottom-4 left-0 right-0 px-3">
+      {/* Settings pinned below the scrollable nav (never overlaps it) */}
+      <div className="shrink-0 border-t border-gray-800 bg-gray-900 px-3 py-3">
         <Link
           href="/dashboard/settings"
           onClick={handleMobileNavClick}
