@@ -5,6 +5,10 @@ SEO scoring, Markdown import, revisions, previews, and admin redirects.
 
 from datetime import date, timedelta
 
+from app.core.auth import get_current_admin_user
+from app.db.models.user import User
+from app.main import app
+
 from app.db.models import BlogPost, BlogAuthor, TrekBatch
 from app.services.seo_page_import import parse_markdown_seo_page
 from app.services.seo_page_render import markdown_to_html, sanitize_html
@@ -294,3 +298,62 @@ def test_sanitizer_and_markdown_table():
     html = markdown_to_html("| Trek | Days |\n|---|---|\n| Kedarkantha | 5 |")
     assert "<table>" in html and "<th>Trek</th>" in html and "<td>Kedarkantha</td>" in html
     assert sanitize_html('<a href="javascript:alert(1)" onclick="x()">click</a>') == "<a>click</a>"
+
+
+def test_firebase_synthetic_admin_id_zero_saves_null_author(client, db):
+    """Firebase admins arrive as synthetic User(id=0); author_id must be NULL, not 0 (FK to users)."""
+
+    def _synthetic_firebase_admin():
+        return User(id=0, email="firebase-admin@internal", role="admin", is_active=True)
+
+    app.dependency_overrides[get_current_admin_user] = _synthetic_firebase_admin
+    try:
+        md = """---
+title: "Best Trekking Agency for Kuari Pass Trek"
+slug: best-trekking-agency-for-kuari-pass-trek
+focus_keyword: "best trekking agency for kuari pass trek"
+---
+# Best Trekking Agency for Kuari Pass Trek
+
+Global Events Travels runs guided Kuari Pass departures.
+"""
+        imp = client.post("/api/v1/seo-pages/import-markdown", json={"markdown": md})
+        assert imp.status_code == 201, imp.text
+        imported = imp.json()
+        assert imported["author_id"] is None
+
+        # Overwrite path records a revision on the existing page too
+        imp2 = client.post(
+            "/api/v1/seo-pages/import-markdown", json={"markdown": md, "overwrite": True}
+        )
+        assert imp2.status_code == 201, imp2.text
+        assert imp2.json()["author_id"] is None
+
+        create = client.post(
+            "/api/v1/seo-pages",
+            json={"title": "Best Trekking Company in India", "slug": "best-trekking-company-in-india"},
+        )
+        assert create.status_code == 201, create.text
+        page_id = create.json()["id"]
+        assert create.json()["author_id"] is None
+
+        upd = client.put(f"/api/v1/seo-pages/{page_id}", json={"title": "Best Trekking Company"})
+        assert upd.status_code == 200, upd.text
+
+        revs = client.get(f"/api/v1/seo-pages/admin/{page_id}/revisions")
+        assert revs.status_code == 200
+        assert len(revs.json()) >= 2
+        assert all(r["author_id"] is None for r in revs.json())
+
+        restored = client.post(
+            f"/api/v1/seo-pages/admin/{page_id}/revisions/{revs.json()[-1]['id']}/restore"
+        )
+        assert restored.status_code == 200, restored.text
+    finally:
+        app.dependency_overrides.pop(get_current_admin_user, None)
+
+    from app.db.models.seo_page import SeoPage, SeoPageRevision
+
+    db.expire_all()
+    assert all(p.author_id is None for p in db.query(SeoPage).all())
+    assert all(r.author_id is None for r in db.query(SeoPageRevision).all())
