@@ -22,6 +22,9 @@ import type {
   MarketingTrek,
   DepartureCity,
   DepartureCitySummary,
+  SeoPageListItem,
+  SeoPagePublic,
+  SeoRedirectRule,
 } from './types';
 
 // ============================================
@@ -733,3 +736,32 @@ export const authApi = new AuthApi();
 // Export the base api object for custom requests
 export { api };
 
+
+
+// ============================================
+// Dynamic SEO Pages & Redirects API
+// ============================================
+
+export const seoPagesApi = {
+  async list(params?: { skip?: number; limit?: number }): Promise<PaginatedResponse<SeoPageListItem>> {
+    const q = new URLSearchParams();
+    if (params?.skip !== undefined) q.set('skip', String(params.skip));
+    if (params?.limit !== undefined) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return api.get<PaginatedResponse<SeoPageListItem>>(`/seo-pages${qs ? `?${qs}` : ''}`);
+  },
+
+  async getBySlug(slug: string): Promise<SeoPagePublic> {
+    return api.get<SeoPagePublic>(`/seo-pages/${encodeURIComponent(slug)}`);
+  },
+
+  async getPreview(token: string): Promise<SeoPagePublic> {
+    return api.get<SeoPagePublic>(`/seo-pages/preview/${encodeURIComponent(token)}`);
+  },
+};
+
+export const seoRedirectsApi = {
+  async listActive(): Promise<SeoRedirectRule[]> {
+    return api.get<SeoRedirectRule[]>('/seo-redirects/active');
+  },
+};

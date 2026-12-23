@@ -25,6 +25,9 @@ import {
   Megaphone,
   MapPinned,
   SlidersHorizontal,
+  Globe,
+  FileUp,
+  ArrowRightLeft,
 } from "lucide-react";
 
 interface NavigationItem {
@@ -133,6 +136,27 @@ const navigationSections: NavigationSection[] = [
             name: "Authors",
             href: "/dashboard/blog/authors",
             icon: Users,
+          },
+        ],
+      },
+      {
+        name: "SEO Pages",
+        icon: Globe,
+        children: [
+          {
+            name: "All Pages",
+            href: "/dashboard/seo-pages",
+            icon: Globe,
+          },
+          {
+            name: "Import .md",
+            href: "/dashboard/seo-pages/import",
+            icon: FileUp,
+          },
+          {
+            name: "Redirects",
+            href: "/dashboard/seo-pages/redirects",
+            icon: ArrowRightLeft,
           },
         ],
       },

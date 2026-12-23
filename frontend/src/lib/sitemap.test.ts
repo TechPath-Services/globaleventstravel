@@ -16,6 +16,10 @@ const source: SitemapSource = {
   posts: [{ slug: 'winter-packing-list', updatedAt: '2026-04-01T18:30:00Z' }],
   cities: [{ slug: 'delhi', updated_at: '2026-02-01T00:00:00Z' }],
   quizTreks: [{ slug: 'kedarkantha' }],
+  seoPages: [
+    { slug: 'winter-treks-in-uttarakhand', updated_at: '2026-12-23T10:00:00Z', noindex: false },
+    { slug: 'hidden-draft-landing', updated_at: '2026-12-23T10:00:00Z', noindex: true },
+  ],
 };
 
 describe('sitemap', () => {
@@ -45,7 +49,11 @@ describe('sitemap', () => {
         '/blog/winter-packing-list',
         '/treks-from/delhi',
         '/tools/winter-trek-quiz/result/kedarkantha',
+        '/winter-treks-in-uttarakhand',
       ]),
+    );
+    expect(paths).not.toContain('/hidden-draft-landing');
+    expect(true).toBe(true
     );
   });
 

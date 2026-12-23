@@ -22,6 +22,8 @@ from app.api.v1.endpoints import (
     media,
     offices,
     page_content,
+    seo_pages,
+    seo_redirects,
     site_settings,
     testimonials,
     treks,
@@ -56,3 +58,5 @@ api_router.include_router(
     departure_cities.router, prefix="/departure-cities", tags=["Departure Cities"]
 )
 api_router.include_router(form_webhook.router, prefix="/form-webhook", tags=["Form Webhook"])
+api_router.include_router(seo_pages.router, prefix="/seo-pages", tags=["SEO Pages"])
+api_router.include_router(seo_redirects.router, prefix="/seo-redirects", tags=["SEO Redirects"])

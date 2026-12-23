@@ -1,0 +1,45 @@
+---
+export const prerender = false;
+import MainLayout from '@/layouts/MainLayout.astro';
+import SeoLandingPage from '@/components/seo/SeoLandingPage.astro';
+import { seoPagesApi } from '@/lib/api';
+import { notFoundResponse } from '@/lib/seo/not-found';
+import { buildSeoPageJsonLd } from '@/lib/seo/seo-page-structured-data';
+
+const { token } = Astro.params;
+let page = null;
+
+if (token) {
+  try {
+    page = await seoPagesApi.getPreview(token);
+  } catch {
+    page = null;
+  }
+}
+
+if (!page) {
+  return notFoundResponse();
+}
+
+const adminOrigin = import.meta.env.PUBLIC_ADMIN_ORIGIN || 'https://admin.globaleventstravels.com';
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set(
+  'Content-Security-Policy',
+  `frame-ancestors 'self' ${adminOrigin} http://localhost:3000 http://127.0.0.1:3000`,
+);
+
+const origin = (Astro.site ?? new URL(Astro.url.origin)).origin;
+const structuredData = buildSeoPageJsonLd(page, origin);
+---
+
+<MainLayout
+  title={page.meta_title?.trim() || page.title || 'SEO Page Preview'}
+  description={page.meta_description?.trim() || page.answer_summary?.trim() || undefined}
+  ogImage={page.og_image?.trim() || page.hero_image?.trim() || undefined}
+  ogImageWidth={null}
+  ogImageHeight={null}
+  robots="noindex,nofollow"
+  structuredData={structuredData}
+>
+  <SeoLandingPage page={page} isPreview />
+</MainLayout>
