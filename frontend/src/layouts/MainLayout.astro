@@ -62,7 +62,8 @@ const {
 
 const { siteConfig, socialLinks } = await getSiteSettings();
 const trimmedTitle = title.trim();
-const siteTitle = trimmedTitle.endsWith(siteConfig.name)
+const titleHasBrand = trimmedTitle.toLowerCase().includes('global events');
+const siteTitle = titleHasBrand || trimmedTitle.endsWith(siteConfig.name)
   ? trimmedTitle
   : `${trimmedTitle} | ${siteConfig.name}`;
 const indexDirective = indexDirectiveForUrl(Astro.url);

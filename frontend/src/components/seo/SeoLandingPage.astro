@@ -92,11 +92,11 @@ const updatedLabel = formatDate(page.last_reviewed_at || page.updated_at);
 
       {page.hero_image && (
         <div class="lg:col-span-5">
-          <div class="overflow-hidden rounded-2xl border border-neutral-200 shadow-md">
+          <div class="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-neutral-200 shadow-md">
             <img
               src={page.hero_image}
               alt={page.hero_image_alt || h1}
-              class="aspect-[16/10] w-full object-cover"
+              class="absolute inset-0 h-full w-full object-cover object-center"
               loading="eager"
             />
           </div>
@@ -130,7 +130,7 @@ const updatedLabel = formatDate(page.last_reviewed_at || page.updated_at);
         </span>
       </div>
 
-      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {treks.map((t) => {
           const effectivePrice = t.next_batch?.price_override ?? t.price;
           const diffInfo = DIFFICULTY_LABELS[t.difficulty?.toLowerCase()] || {
@@ -138,13 +138,13 @@ const updatedLabel = formatDate(page.last_reviewed_at || page.updated_at);
             color: '',
           };
           return (
-            <article class="flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition hover:shadow-md">
-              <a href={`/treks/${t.slug}`} class="relative block aspect-[16/10] bg-neutral-100">
+            <article class="flex h-full flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition hover:shadow-md">
+              <a href={`/treks/${t.slug}`} class="relative block aspect-[16/10] w-full shrink-0 overflow-hidden bg-neutral-100">
                 {t.featured_image ? (
                   <img
                     src={t.featured_image}
                     alt={t.name}
-                    class="h-full w-full object-cover"
+                    class="absolute inset-0 h-full w-full object-cover object-center"
                     loading="lazy"
                   />
                 ) : (
@@ -352,7 +352,7 @@ const updatedLabel = formatDate(page.last_reviewed_at || page.updated_at);
 
 <section class="bg-secondary-700 py-12 text-white">
   <div class="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-    <h2 class="font-outfit text-2xl font-bold sm:text-3xl">
+    <h2 class="font-outfit text-2xl font-bold !text-white sm:text-3xl">
       Ready to plan your Himalayan trek with Global Events Travels?
     </h2>
     <p class="mt-3 text-sm text-secondary-100 sm:text-base">
