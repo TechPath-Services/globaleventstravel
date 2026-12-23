@@ -93,6 +93,13 @@ def _page_snapshot(page: SeoPage) -> Dict[str, Any]:
     return {field: _jsonable(getattr(page, field)) for field in _SNAPSHOT_FIELDS}
 
 
+def _safe_author_id(current_admin: Optional[User]) -> Optional[int]:
+    """Firebase-authenticated admins have synthetic id=0 (not in users table)."""
+    if current_admin and current_admin.id and current_admin.id > 0:
+        return current_admin.id
+    return None
+
+
 def _record_revision(db: Session, page: SeoPage, author_id: Optional[int]) -> None:
     rev = SeoPageRevision(
         page_id=page.id,
@@ -238,20 +245,21 @@ def import_markdown_page(
     report, _ = _compute_score(db, payload)
     payload["seo_score"] = report.score
 
+    author_id = _safe_author_id(current_admin)
     if existing:
         for k, v in payload.items():
             setattr(existing, k, v)
         existing.status = "draft"
         db.flush()
-        _record_revision(db, existing, current_admin.id)
+        _record_revision(db, existing, author_id)
         db.commit()
         db.refresh(existing)
         return existing
 
-    page = SeoPage(**payload, author_id=current_admin.id)
+    page = SeoPage(**payload, author_id=author_id)
     db.add(page)
     db.flush()
-    _record_revision(db, page, current_admin.id)
+    _record_revision(db, page, author_id)
     db.commit()
     db.refresh(page)
     return page
@@ -438,7 +446,7 @@ def admin_restore_revision(
     report, _ = _compute_score(db, _page_snapshot(page))
     page.seo_score = report.score
     db.flush()
-    _record_revision(db, page, current_admin.id)
+    _record_revision(db, page, _safe_author_id(current_admin))
     db.commit()
     db.refresh(page)
     return page
@@ -490,10 +498,11 @@ def create_seo_page(
     report, _ = _compute_score(db, payload)
     payload["seo_score"] = report.score
 
-    page = SeoPage(**payload, author_id=current_admin.id)
+    author_id = _safe_author_id(current_admin)
+    page = SeoPage(**payload, author_id=author_id)
     db.add(page)
     db.flush()
-    _record_revision(db, page, current_admin.id)
+    _record_revision(db, page, author_id)
     db.commit()
     db.refresh(page)
     return page
@@ -531,7 +540,7 @@ def update_seo_page(
     page.seo_score = report.score
 
     db.flush()
-    _record_revision(db, page, current_admin.id)
+    _record_revision(db, page, _safe_author_id(current_admin))
     db.commit()
     db.refresh(page)
     return page
