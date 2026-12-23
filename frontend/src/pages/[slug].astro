@@ -1,20 +1,58 @@
 ---
 export const prerender = false;
-import { blogApi } from '@/lib/api';
+import MainLayout from '@/layouts/MainLayout.astro';
+import SeoLandingPage from '@/components/seo/SeoLandingPage.astro';
+import { blogApi, seoPagesApi } from '@/lib/api';
 import { notFoundResponse } from '@/lib/seo/not-found';
+import { buildSeoPageJsonLd } from '@/lib/seo/seo-page-structured-data';
 
 const { slug } = Astro.params;
 
+let seoPage = null;
+
 if (slug) {
   try {
-    const post = await blogApi.getPostBySlug(slug);
-    if (post?.slug) {
-      return Astro.redirect(`/blog/${slug}`, 301);
-    }
+    seoPage = await seoPagesApi.getBySlug(slug);
   } catch {
-    // not a blog post slug — fall through to 404
+    seoPage = null;
   }
+
+  if (!seoPage) {
+    try {
+      const post = await blogApi.getPostBySlug(slug);
+      if (post?.slug) {
+        return Astro.redirect(`/blog/${slug}`, 301);
+      }
+    } catch {
+      // not a blog post slug — fall through to 404
+    }
+    return notFoundResponse();
+  }
+} else {
+  return notFoundResponse();
 }
 
-return notFoundResponse();
+const origin = (Astro.site ?? new URL(Astro.url.origin)).origin;
+const structuredData = buildSeoPageJsonLd(seoPage, origin);
+const docTitle = seoPage.meta_title?.trim() || seoPage.title;
+const docDesc =
+  seoPage.meta_description?.trim() ||
+  seoPage.answer_summary?.trim() ||
+  seoPage.subtitle?.trim() ||
+  undefined;
+const ogImg = seoPage.og_image?.trim() || seoPage.hero_image?.trim() || undefined;
+const robots = seoPage.effective_noindex ? 'noindex,follow' : null;
 ---
+
+<MainLayout
+  title={docTitle}
+  description={docDesc}
+  ogImage={ogImg}
+  ogImageWidth={ogImg ? null : undefined}
+  ogImageHeight={ogImg ? null : undefined}
+  canonicalUrl={seoPage.canonical_url}
+  robots={robots}
+  structuredData={structuredData}
+>
+  <SeoLandingPage page={seoPage} />
+</MainLayout>

@@ -35,6 +35,7 @@ export interface SitemapRecord {
   publishDate?: string | null;
   created_at?: string | null;
   createdAt?: string | null;
+  noindex?: boolean | null;
 }
 
 export interface SitemapSource {
@@ -43,6 +44,7 @@ export interface SitemapSource {
   posts: SitemapRecord[];
   cities: SitemapRecord[];
   quizTreks: SitemapRecord[];
+  seoPages?: SitemapRecord[];
 }
 
 export function isPublicSitemapPath(path: string): boolean {
@@ -120,6 +122,10 @@ export function buildSitemapEntries(source: SitemapSource): SitemapEntry[] {
     add(detailPath('/blog', post));
   }
   for (const city of source.cities) add(detailPath('/treks-from', city));
+  for (const seoPage of source.seoPages ?? []) {
+    if (seoPage.noindex === true) continue;
+    add(detailPath('', seoPage));
+  }
 
   const trekLastmod = new Map(
     source.treks
@@ -210,7 +216,7 @@ async function safe<T>(label: string, load: () => Promise<T>, fallback: T): Prom
 
 /** Live published URLs. New treks and posts appear on the next request (after cache). */
 export async function loadSitemapEntries(): Promise<SitemapEntry[]> {
-  const [treks, expeditions, posts, cities, quizTreks] = await Promise.all([
+  const [treks, expeditions, posts, cities, quizTreks, seoPages] = await Promise.all([
     safe('treks', () => fetchPaginated<SitemapRecord>('/treks?status=published'), []),
     safe('expeditions', () => fetchPaginated<SitemapRecord>('/expeditions?status=published'), []),
     safe(
@@ -220,7 +226,8 @@ export async function loadSitemapEntries(): Promise<SitemapEntry[]> {
     ),
     safe('departure cities', () => api.get<SitemapRecord[]>('/departure-cities'), []),
     safe('quiz treks', () => api.get<SitemapRecord[]>('/marketing/treks?scope=quiz'), []),
+    safe('seo pages', () => fetchPaginated<SitemapRecord>('/seo-pages'), []),
   ]);
 
-  return buildSitemapEntries({ treks, expeditions, posts, cities, quizTreks });
+  return buildSitemapEntries({ treks, expeditions, posts, cities, quizTreks, seoPages });
 }
