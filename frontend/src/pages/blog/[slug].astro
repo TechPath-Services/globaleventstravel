@@ -1,6 +1,9 @@
 ---
 import MainLayout from '@/layouts/MainLayout.astro';
 import BlogCard from '@/components/blog/BlogCard.astro';
+import BlogInlineTrekCta from '@/components/blog/BlogInlineTrekCta.astro';
+import BlogStickyMobileWhatsApp from '@/components/blog/BlogStickyMobileWhatsApp.astro';
+import { buildBlogWhatsAppUrl, splitHtmlForInlineCta } from '@/lib/seo/blog-cta';
 import { blogApi, getSiteSettings, treksApi } from '@/lib/api';
 import { renderBlogContent } from '@/lib/blog-markdown';
 import { formatInr } from '@/lib/marketing/format';
@@ -137,6 +140,13 @@ try {
 } catch (error) {
   console.error('Error matching treks mentioned in the article:', error);
 }
+
+const primaryTrek = mentionedTreks[0] ?? null;
+const blogWhatsAppUrl = buildBlogWhatsAppUrl({
+  postTitle: post.title,
+  trekName: primaryTrek?.name,
+});
+const inlineCtaSplit = splitHtmlForInlineCta(renderedContent.html);
 ---
 
 <MainLayout
@@ -279,9 +289,24 @@ try {
           </details>
         )}
 
-        <div class="article-prose prose prose-article">
-          <Fragment set:html={renderedContent.html} />
-        </div>
+        {inlineCtaSplit ? (
+          <>
+            <div class="article-prose prose prose-article">
+              <Fragment set:html={inlineCtaSplit.before} />
+            </div>
+            <BlogInlineTrekCta postSlug={post.slug} whatsappUrl={blogWhatsAppUrl} trek={primaryTrek} />
+            <div class="article-prose prose prose-article">
+              <Fragment set:html={inlineCtaSplit.after} />
+            </div>
+          </>
+        ) : (
+          <>
+            <div class="article-prose prose prose-article">
+              <Fragment set:html={renderedContent.html} />
+            </div>
+            <BlogInlineTrekCta postSlug={post.slug} whatsappUrl={blogWhatsAppUrl} trek={primaryTrek} />
+          </>
+        )}
 
         {mentionedTreks.length > 0 && (
           <aside class="mt-10 rounded-2xl border border-primary-200 bg-primary-50 p-6" aria-label="Book this trek">
@@ -380,7 +405,7 @@ try {
   )}
 
   <!-- CTA -->
-  <section class="section bg-gradient-to-r from-primary-500 to-primary-600 text-white">
+  <section class="section bg-gradient-to-r from-primary-500 to-primary-600 text-white pb-24 md:pb-16">
     <div class="container-custom text-center">
       <h2 class="text-3xl md:text-4xl font-bold mb-4">Ready to Start Your Adventure?</h2>
       <p class="text-lg text-white/90 mb-8 max-w-2xl mx-auto">
@@ -396,7 +421,22 @@ try {
       </div>
     </div>
   </section>
+  <BlogStickyMobileWhatsApp postSlug={post.slug} whatsappUrl={blogWhatsAppUrl} trek={primaryTrek} />
   <script>
+    import { trackWhatsAppLeadClick } from '@/lib/marketing/analytics';
+
+    document.querySelectorAll<HTMLAnchorElement>('a[data-wa-lead-source]').forEach((link) => {
+      if (link.hasAttribute('data-wa-tracked')) return;
+      link.setAttribute('data-wa-tracked', 'true');
+      link.addEventListener('click', () => {
+        trackWhatsAppLeadClick({
+          source: link.dataset.waLeadSource || 'blog_cta',
+          blog_slug: link.dataset.waBlogSlug || '',
+          trek_slug: link.dataset.waTrekSlug || 'none',
+        });
+      });
+    });
+
     const root = document.querySelector('.blog-article');
     if (root && !root.hasAttribute('data-toc-ready')) {
       root.setAttribute('data-toc-ready', 'true');

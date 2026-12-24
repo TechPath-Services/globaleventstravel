@@ -512,6 +512,32 @@ describe('trek structured data', () => {
     expect(rated['@graph'][0]).not.toHaveProperty('review');
   });
 
+  it('attaches provider AggregateRating only when real positive live review data is supplied', () => {
+    const withProviderRating = trekStructuredData(kedarkantha, {
+      ...provider,
+      providerRating: { ratingValue: 4.8, reviewCount: 1514 },
+    });
+    const tripWithRating = withProviderRating['@graph'][0] as {
+      provider: { aggregateRating?: Record<string, unknown> };
+    };
+    expect(tripWithRating.provider.aggregateRating).toEqual({
+      '@type': 'AggregateRating',
+      ratingValue: '4.8',
+      reviewCount: 1514,
+      bestRating: 5,
+      worstRating: 1,
+    });
+
+    const withZeroProviderRating = trekStructuredData(kedarkantha, {
+      ...provider,
+      providerRating: { ratingValue: 4.8, reviewCount: 0 },
+    });
+    const tripNoRating = withZeroProviderRating['@graph'][0] as {
+      provider: { aggregateRating?: Record<string, unknown> };
+    };
+    expect(tripNoRating.provider).not.toHaveProperty('aggregateRating');
+  });
+
   it('uses the custom SEO title when set, otherwise name, Trek, duration, and price', () => {
     expect(trekDocumentTitle(kedarkantha, 5499)).toBe('Kedarkantha Trek | 6 Days from ₹5,499');
     expect(trekDocumentTitle({ name: 'Har ki Dun', slug: 'har-ki-dun', duration: 7 }, 12999)).toContain('Trek');

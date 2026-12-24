@@ -21,6 +21,7 @@ import { notFoundResponse } from '@/lib/seo/not-found';
 import { selectRelatedGuides, trekSearchQuery } from '@/lib/seo/mentions';
 import { preferCanonicalPosts } from '@/lib/seo/redirects';
 import { heroImageAttrs } from '@/lib/seo/images';
+import { getLiveGoogleReviewSummary } from '@/lib/seo/live-reviews';
 import { formatTrekUpdatedLabel, trekDocumentTitle, trekMetaDescription, trekStructuredData } from '@/lib/seo/trek-structured-data';
 import { resolveItineraryPdfUrl } from '@/lib/itinerary-download';
 
@@ -159,7 +160,11 @@ const openBatches = batches.filter((batch) => !batch.is_sold_out);
 const pricedOpen = openBatches.filter((batch) => (batch.price_override ?? trek.price) === startingPrice);
 const offerValidFrom = earliestStart(pricedOpen) ?? earliestStart(openBatches) ?? earliestStart(batches);
 
-const [marketingSettings, publishedCities] = await Promise.all([loadSettings(), loadCities()]);
+const [marketingSettings, publishedCities, liveGoogleRating] = await Promise.all([
+  loadSettings(),
+  loadCities(),
+  getLiveGoogleReviewSummary(),
+]);
 const studentOffer = marketingSettings?.student_discount;
 const studentSaving = studentOffer ? studentDiscountAmount(startingPrice, studentOffer) : 0;
 const citiesForTrek = publishedCities.filter((c) => c.bases.some((b) => sameBase(b, trek.pickup_city)));
@@ -208,6 +213,7 @@ const trekJsonLd = trekStructuredData(trek, {
   price: startingPrice,
   soldOut: batches.length > 0 && openBatchCount === 0,
   validFrom: offerValidFrom,
+  providerRating: liveGoogleRating,
 });
 const lcpImage = heroImageAttrs(featuredImage, { width: 1920, height: 600 });
 
