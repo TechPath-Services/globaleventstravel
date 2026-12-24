@@ -48,6 +48,11 @@ export interface TrekStructuredOptions {
   /** Next departure date (YYYY-MM-DD) when a batch exists. */
   validFrom?: string | null;
   kind?: 'trek' | 'expedition';
+  /** Real live provider rating summary (e.g. Google Business Profile). Never fabricated. */
+  providerRating?: {
+    ratingValue?: number | null;
+    reviewCount?: number | null;
+  } | null;
 }
 
 function plainText(value: string): string {
@@ -242,6 +247,18 @@ export function trekStructuredData(trek: TrekSeoSource, options: TrekStructuredO
   };
   if (options.providerPhone?.trim()) provider.telephone = options.providerPhone.trim();
   if (options.providerEmail?.trim()) provider.email = options.providerEmail.trim();
+  if (
+    options.providerRating &&
+    positiveRating(options.providerRating.ratingValue) &&
+    typeof options.providerRating.reviewCount === 'number' &&
+    Number.isFinite(options.providerRating.reviewCount) &&
+    options.providerRating.reviewCount > 0
+  ) {
+    provider.aggregateRating = aggregateRating(
+      options.providerRating.ratingValue,
+      Math.round(options.providerRating.reviewCount),
+    );
+  }
 
   const tripId = `${pageUrl}#trip`;
   const trip: Record<string, unknown> = {

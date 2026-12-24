@@ -8,13 +8,25 @@ declare global {
   }
 }
 
-/** Fire-and-forget event; no-op until an analytics script is added via the admin widget field. */
+/**
+ * Fire-and-forget analytics event compatible with both GTM (window.dataLayer)
+ * and direct gtag.js / Plausible setups.
+ */
 export function track(event: string, props: AnalyticsProps = {}): void {
   if (typeof window === 'undefined') return;
   try {
-    window.gtag?.('event', event, props);
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', event, props);
+    } else {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ event, ...props });
+    }
     window.plausible?.(event, { props });
   } catch {
     // analytics must never break the page
   }
+}
+
+export function trackWhatsAppLeadClick(props: AnalyticsProps = {}): void {
+  track('whatsapp_lead_click', props);
 }

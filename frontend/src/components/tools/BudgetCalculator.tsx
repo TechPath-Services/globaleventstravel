@@ -18,7 +18,8 @@ import {
 } from '@/lib/marketing/budget';
 import { studentDiscountAmount } from '@/lib/marketing/discount';
 import { formatDate, formatHours, formatInr, routeModeLabel } from '@/lib/marketing/format';
-import { track } from '@/lib/marketing/analytics';
+import { WHATSAPP } from '@/lib/constants';
+import { track, trackWhatsAppLeadClick } from '@/lib/marketing/analytics';
 import MarketingLeadForm from './MarketingLeadForm';
 import ShareButtons from './ShareButtons';
 
@@ -87,6 +88,13 @@ export default function BudgetCalculator({
   const shareQuery = inputsToParams(inputs).toString();
   const shareUrl = `${fullUrl}?${shareQuery}`;
 
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (viewed.current || !trek) return;
+    viewed.current = true;
+    track('calculator_view', { trek: trek.slug, embed });
+  }, [trek, embed]);
+
   useEffect(() => {
     if (embed || typeof window === 'undefined') return;
     window.history.replaceState(null, '', `${window.location.pathname}?${shareQuery}`);
@@ -129,9 +137,25 @@ export default function BudgetCalculator({
   const setGear = (key: string, choice: GearChoice) => update({ gear: { ...inputs.gear, [key]: choice } });
 
   const summary = `${trek.name} for ${inputs.people} ${inputs.people > 1 ? 'people' : 'person'}: about ${formatInr(result.groupTotal)} all-in (${formatInr(result.perPerson)} per person).`;
+  const whatsappQuoteMessage = `Hi, I calculated my budget for ${trek.name}: ${formatInr(result.perPerson)}/person (${formatInr(result.groupTotal)} for ${inputs.people} ${inputs.people === 1 ? 'person' : 'people'}). Can you confirm batch dates & final quote? ${shareUrl}`;
+  const whatsappQuoteUrl = `https://wa.me/${WHATSAPP.number}?text=${encodeURIComponent(whatsappQuoteMessage)}`;
+  const handleWhatsAppQuoteClick = (placement: 'summary_card' | 'sticky_mobile_bar') => {
+    trackWhatsAppLeadClick({
+      source: `budget_calculator_${placement}`,
+      trek_slug: trek.slug,
+      people: inputs.people,
+      total_inr: result.groupTotal,
+    });
+    track('calculator_whatsapp_click', {
+      trek: trek.slug,
+      placement,
+      people: inputs.people,
+      total_inr: result.groupTotal,
+    });
+  };
 
   return (
-    <div className={`grid gap-6 ${embed ? '' : 'lg:grid-cols-5'}`}>
+    <div className={`grid gap-6 ${embed ? '' : 'pb-20 lg:grid-cols-5 lg:pb-0'}`}>
       <div className={`space-y-4 ${embed ? '' : 'lg:col-span-3'}`}>
         <section className={card}>
           <h2 className="mb-4 text-lg font-bold">1. Trek &amp; dates</h2>
@@ -311,7 +335,7 @@ export default function BudgetCalculator({
         )}
       </div>
 
-      <div className={embed ? '' : 'lg:col-span-2'}>
+      <div id="calculator-breakdown" className={embed ? '' : 'lg:col-span-2'}>
         <div className={`space-y-4 ${embed ? '' : 'lg:sticky lg:top-24'}`}>
           <section className="overflow-hidden rounded-xl border border-secondary-200 bg-white shadow-lg" aria-live="polite">
             <div className="bg-secondary-600 p-5 text-white">
@@ -341,9 +365,23 @@ export default function BudgetCalculator({
                 Not included yet (ask us for a quote): {result.unpriced.join(', ')}.
               </p>
             )}
-            <p className="border-t border-neutral-100 bg-neutral-50 px-5 py-3 text-xs text-neutral-500">
-              Package price is live from our booking system{calculator.prices_last_checked ? `; other rates last checked ${formatDate(calculator.prices_last_checked)}` : ''}. Travel fares are midpoints of verified ranges.
-            </p>
+            <div className="border-t border-neutral-100 bg-neutral-50 px-5 py-4 space-y-3">
+              <a
+                href={whatsappQuoteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => handleWhatsAppQuoteClick('summary_card')}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-700"
+              >
+                <svg className="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                </svg>
+                <span>WhatsApp This Budget Breakdown</span>
+              </a>
+              <p className="text-xs text-neutral-500">
+                Package price is live from our booking system{calculator.prices_last_checked ? `; other rates last checked ${formatDate(calculator.prices_last_checked)}` : ''}. Travel fares are midpoints of verified ranges.
+              </p>
+            </div>
           </section>
 
           {result.tips.length > 0 && (
@@ -387,6 +425,43 @@ export default function BudgetCalculator({
           )}
         </div>
       </div>
+
+      {!embed && (
+        <div
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 backdrop-blur-md shadow-[0_-6px_20px_rgba(15,23,42,0.1)] lg:hidden"
+          style={{ paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}
+          role="region"
+          aria-label="Live trek budget estimate"
+        >
+          <div className="flex items-center justify-between gap-2 px-3 pt-2.5 pr-16">
+            <a href="#calculator-breakdown" className="min-w-0">
+              <span className="block text-[11px] font-medium text-neutral-500">
+                {inputs.people > 1 ? `Est. total (${inputs.people} people)` : 'Est. all-in cost'}
+              </span>
+              <span className="block truncate text-base font-bold text-secondary-700">
+                {formatInr(result.groupTotal)}
+              </span>
+            </a>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href="#calculator-breakdown"
+                className="rounded-xl border border-secondary-200 bg-secondary-50 px-3 py-2 text-xs font-semibold text-secondary-700"
+              >
+                Breakdown
+              </a>
+              <a
+                href={whatsappQuoteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => handleWhatsAppQuoteClick('sticky_mobile_bar')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-green-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-green-700"
+              >
+                <span>WhatsApp Quote</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

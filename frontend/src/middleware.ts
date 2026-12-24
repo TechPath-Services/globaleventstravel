@@ -39,6 +39,23 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (method !== 'GET' && method !== 'HEAD') return next();
 
   const url = new URL(context.request.url);
+  const forwardedHost = (context.request.headers.get('x-forwarded-host') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, '');
+  const host = forwardedHost || url.hostname.toLowerCase();
+  if (host === 'www.globaleventstravels.com') {
+    const canonical = new URL(`${url.pathname}${url.search}`, 'https://globaleventstravels.com');
+    return new Response(null, {
+      status: 301,
+      headers: {
+        Location: canonical.href,
+        'Cache-Control': 'public, max-age=86400',
+      },
+    });
+  }
+
   const rawPath = url.pathname || '/';
 
   if (!rawPath.startsWith('/_') && !rawPath.startsWith('/@') && !rawPath.startsWith('/api/')) {

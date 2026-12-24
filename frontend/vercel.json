@@ -1,5 +1,18 @@
 {
   "framework": "astro",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.globaleventstravels.com"
+        }
+      ],
+      "destination": "https://globaleventstravels.com/:path*",
+      "statusCode": 301
+    }
+  ],
   "headers": [
     {
       "source": "/images/(.*)",
