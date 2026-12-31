@@ -1,0 +1,335 @@
+---
+import MainLayout from '@/layouts/MainLayout.astro';
+import { api, getSiteSettings } from '@/lib/api';
+import { DIFFICULTY_LABELS } from '@/lib/constants';
+import { cachedJson } from '@/lib/http-cache';
+import { collectPages } from '@/lib/sitemap';
+import { notFoundResponse } from '@/lib/seo/not-found';
+import {
+  groupHubPostsByTopic,
+  selectTrekHubPosts,
+  trekHubMetaDescription,
+  trekHubStructuredData,
+  trekHubTitle,
+  type HubBlogPost,
+} from '@/lib/seo/trek-hubs';
+import type { PaginatedResponse, Trek } from '@/lib/types';
+
+export const prerender = false;
+
+const { slug } = Astro.params;
+const API_BASE_URL = import.meta.env.PUBLIC_API_BASE_URL || 'http://localhost:8000';
+
+let trek: Trek | null = null;
+try {
+  const trekRes = await cachedJson(`${API_BASE_URL}/api/v1/treks/${encodeURIComponent(slug || '')}`);
+  if (trekRes.ok && trekRes.body) {
+    trek = trekRes.body as Trek;
+  }
+} catch (error) {
+  console.error('Error fetching trek for hub:', slug, error);
+}
+
+if (!trek || (trek.status && trek.status !== 'published')) {
+  return notFoundResponse({
+    title: 'Trek guide hub not found',
+    message: 'We could not find a guide hub for that trek. Browse our published trek guides instead.',
+  });
+}
+
+const [{ siteConfig }, allPublishedPosts] = await Promise.all([
+  getSiteSettings(),
+  collectPages<HubBlogPost>(
+    (skip, limit) =>
+      api.get<PaginatedResponse<HubBlogPost>>(
+        `/blog/posts?status=published&hide_redirected=true&skip=${skip}&limit=${limit}`,
+      ),
+    100,
+  ).catch((error) => {
+    console.error('Error loading published blog posts for hub:', trek?.slug, error);
+    return [] as HubBlogPost[];
+  }),
+]);
+
+const hubPosts = selectTrekHubPosts(allPublishedPosts, trek);
+const topicGroups = groupHubPostsByTopic(hubPosts);
+
+const currentYear = new Date().getFullYear();
+const canonicalOrigin = Astro.site?.origin ?? Astro.url.origin;
+const pageTitle = trekHubTitle(trek, currentYear);
+const pageDescription = trekHubMetaDescription(trek, hubPosts.length);
+const structuredData = trekHubStructuredData(trek, hubPosts, {
+  origin: canonicalOrigin,
+  publisherName: siteConfig.name,
+  year: currentYear,
+});
+
+const difficultyLabel = DIFFICULTY_LABELS[trek.difficulty]?.label || trek.difficulty || 'Moderate';
+const nights = typeof trek.duration === 'number' && trek.duration > 0 ? Math.max(0, trek.duration - 1) : 0;
+const durationLabel = typeof trek.duration === 'number' && trek.duration > 0 ? `${nights}N / ${trek.duration}D` : '';
+const altitudeLabel =
+  typeof trek.max_altitude === 'number' && trek.max_altitude > 0
+    ? `${trek.max_altitude.toLocaleString('en-IN')} m`
+    : '';
+const priceLabel =
+  typeof trek.price === 'number' && trek.price > 0
+    ? new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0,
+      }).format(trek.price)
+    : '';
+
+const whatsappNumber =
+  (siteConfig.phone || '916383313359').replace(/\D/g, '').replace(/^0/, '91') || '916383313359';
+const whatsappHref = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+  `Hi, I was reading your ${trek.name} guides and would like batch dates and itinerary details.`,
+)}`;
+
+const formatPostDate = (post: HubBlogPost): string => {
+  const raw =
+    post.publishDate ||
+    post.publish_date ||
+    post.publishedAt ||
+    post.published_at ||
+    post.createdAt ||
+    post.created_at;
+  if (!raw) return '';
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('en-IN', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+};
+
+const featuredImage = trek.featured_image || '/images/home/hero-bg.webp';
+---
+
+<MainLayout
+  title={pageTitle}
+  description={pageDescription}
+  ogImage={featuredImage}
+  structuredData={structuredData}
+>
+  <!-- Breadcrumb & Hero -->
+  <section class="relative bg-secondary-900 text-white pt-28 pb-16 overflow-hidden">
+    <div class="absolute inset-0 opacity-20">
+      <img
+        src={featuredImage}
+        alt=""
+        class="w-full h-full object-cover"
+        loading="eager"
+      />
+    </div>
+    <div class="absolute inset-0 bg-gradient-to-b from-secondary-900/90 via-secondary-900/85 to-secondary-900"></div>
+
+    <div class="container-custom relative z-10">
+      <nav aria-label="Breadcrumb" class="mb-6 text-sm text-white/75">
+        <ol class="flex flex-wrap items-center gap-2">
+          <li><a href="/" class="hover:text-white transition-colors">Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href="/guides" class="hover:text-white transition-colors">Trek Guides</a></li>
+          <li aria-hidden="true">/</li>
+          <li class="text-white font-medium" aria-current="page">{trek.name} Guides</li>
+        </ol>
+      </nav>
+
+      <div class="max-w-3xl">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-500/20 border border-primary-400/30 text-primary-200 text-xs font-semibold uppercase tracking-wide mb-4">
+          Complete Planning Hub
+        </span>
+        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-4">
+          {trek.name} Guides &amp; Trail Resources
+        </h1>
+        <p class="text-base sm:text-lg text-white/85 leading-relaxed mb-6">
+          {trek.short_description ||
+            `Every published Global Events Travels guide for ${trek.name} in one place — season and snow updates, routes from major cities, budget breakdowns, packing checklists, permits, and trail safety.`}
+        </p>
+
+        <!-- Quick Trek Facts -->
+        <div class="flex flex-wrap gap-3 mb-8 text-sm">
+          {durationLabel && (
+            <span class="px-3.5 py-1.5 rounded-lg bg-white/10 border border-white/15">
+              <strong>Duration:</strong> {durationLabel}
+            </span>
+          )}
+          {altitudeLabel && (
+            <span class="px-3.5 py-1.5 rounded-lg bg-white/10 border border-white/15">
+              <strong>Max Altitude:</strong> {altitudeLabel}
+            </span>
+          )}
+          {trek.location && (
+            <span class="px-3.5 py-1.5 rounded-lg bg-white/10 border border-white/15">
+              <strong>Region:</strong> {trek.location}
+            </span>
+          )}
+          <span class="px-3.5 py-1.5 rounded-lg bg-white/10 border border-white/15">
+            <strong>Difficulty:</strong> {difficultyLabel}
+          </span>
+          {priceLabel && (
+            <span class="px-3.5 py-1.5 rounded-lg bg-primary-500/25 border border-primary-400/40 text-white">
+              <strong>Starting at:</strong> {priceLabel}
+            </span>
+          )}
+        </div>
+
+        <!-- Primary CTAs -->
+        <div class="flex flex-wrap gap-3">
+          <a
+            href={`/treks/${trek.slug}`}
+            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-semibold transition-colors shadow-lg shadow-primary-500/25"
+          >
+            <span>View {trek.name} Package &amp; Dates</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </a>
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold transition-colors"
+          >
+            <span>Ask Trek Expert on WhatsApp</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Topic Navigation Bar -->
+  {topicGroups.length > 1 && (
+    <div class="bg-white border-b border-neutral-200 sticky top-16 z-20">
+      <div class="container-custom py-3">
+        <nav aria-label="Guide topics" class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <span class="text-xs font-semibold uppercase tracking-wide text-neutral-500 shrink-0 mr-1">
+            {hubPosts.length} {hubPosts.length === 1 ? 'Guide' : 'Guides'}:
+          </span>
+          {topicGroups.map((group) => (
+            <a
+              href={`#topic-${group.id}`}
+              class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-100 text-neutral-700 hover:bg-primary-50 hover:text-primary-700 transition-colors"
+            >
+              <span>{group.label}</span>
+              <span class="text-[11px] text-neutral-500">({group.posts.length})</span>
+            </a>
+          ))}
+        </nav>
+      </div>
+    </div>
+  )}
+
+  <!-- Grouped Published Guides -->
+  <section class="section bg-neutral-50">
+    <div class="container-custom">
+      {topicGroups.length > 0 ? (
+        <div class="space-y-14">
+          {topicGroups.map((group) => (
+            <div id={`topic-${group.id}`} class="scroll-mt-32">
+              <div class="mb-6">
+                <h2 class="text-2xl sm:text-3xl font-bold text-secondary-900">
+                  {group.label}
+                  <span class="ml-2 text-base font-medium text-neutral-500">({group.posts.length})</span>
+                </h2>
+                <p class="text-neutral-600 mt-1">{group.description}</p>
+              </div>
+
+              <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {group.posts.map((post) => {
+                  const dateLabel = formatPostDate(post);
+                  const readMinutes = post.readTime || post.read_time || 0;
+                  const thumb = post.featuredImage || post.featured_image;
+                  return (
+                    <article class="group bg-white rounded-2xl border border-neutral-200 overflow-hidden hover:border-primary-400 hover:shadow-md transition-all flex flex-col">
+                      {thumb && (
+                        <a href={`/blog/${post.slug}`} class="block aspect-[16/10] overflow-hidden bg-neutral-100">
+                          <img
+                            src={thumb}
+                            alt={post.title}
+                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            loading="lazy"
+                          />
+                        </a>
+                      )}
+                      <div class="p-5 flex-1 flex flex-col">
+                        {(dateLabel || readMinutes > 0) && (
+                          <div class="flex items-center gap-2 text-xs text-neutral-500 mb-2">
+                            {dateLabel && <span>{dateLabel}</span>}
+                            {dateLabel && readMinutes > 0 && <span aria-hidden="true">·</span>}
+                            {readMinutes > 0 && <span>{readMinutes} min read</span>}
+                          </div>
+                        )}
+                        <h3 class="text-lg font-bold text-secondary-900 group-hover:text-primary-600 transition-colors line-clamp-2 mb-2">
+                          <a href={`/blog/${post.slug}`} class="hover:underline">
+                            {post.title}
+                          </a>
+                        </h3>
+                        {post.excerpt && (
+                          <p class="text-sm text-neutral-600 line-clamp-3 mb-4 flex-1">
+                            {post.excerpt}
+                          </p>
+                        )}
+                        <a
+                          href={`/blog/${post.slug}`}
+                          class="inline-flex items-center gap-1 text-sm font-semibold text-primary-600 hover:text-primary-700 mt-auto"
+                        >
+                          <span>Read guide</span>
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                          </svg>
+                        </a>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div class="bg-white rounded-2xl border border-neutral-200 p-8 sm:p-10 text-center max-w-2xl mx-auto">
+          <h2 class="text-2xl font-bold text-secondary-900 mb-3">
+            {trek.name} Trail Guides Coming Soon
+          </h2>
+          <p class="text-neutral-600 mb-6">
+            We are publishing new {trek.name} planning articles regularly. In the meantime, check the full itinerary, inclusions, and upcoming departures on the main trek page.
+          </p>
+          <a
+            href={`/treks/${trek.slug}`}
+            class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-semibold transition-colors"
+          >
+            <span>Explore {trek.name} Itinerary &amp; Dates</span>
+          </a>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <!-- Bottom Booking CTA -->
+  <section class="py-16 bg-secondary-900 text-white">
+    <div class="container-custom text-center max-w-2xl mx-auto">
+      <h2 class="text-2xl sm:text-3xl font-bold mb-3">
+        Ready to trek {trek.name}?
+      </h2>
+      <p class="text-white/80 mb-7">
+        Get verified batch dates, full day-by-day itinerary, and transparent pricing directly from our Dehradun trek team.
+      </p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a
+          href={`/treks/${trek.slug}`}
+          class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-semibold transition-colors"
+        >
+          <span>Book {trek.name}</span>
+        </a>
+        <a
+          href="/guides"
+          class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold transition-colors"
+        >
+          <span>Browse All Trek Hubs</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</MainLayout>

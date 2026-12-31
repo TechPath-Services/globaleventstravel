@@ -29,7 +29,7 @@ async function handleBrochureRequest(slugParam: string | undefined, method: 'GET
   }
 
   const upstreamUrl = resolveItineraryPdfUrl(trek?.itinerary_pdf_url);
-  if (!trek || !upstreamUrl) {
+  if (!trek || (trek.status && trek.status !== 'published') || !upstreamUrl) {
     return new Response('Brochure not found', {
       status: 404,
       headers: { 'Cache-Control': 'no-store' },
@@ -75,3 +75,4 @@ async function handleBrochureRequest(slugParam: string | undefined, method: 'GET
 
 export const GET: APIRoute = async ({ params }) => handleBrochureRequest(params.slug, 'GET');
 export const HEAD: APIRoute = async ({ params }) => handleBrochureRequest(params.slug, 'HEAD');
+

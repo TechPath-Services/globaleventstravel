@@ -37,11 +37,9 @@ export default function FeaturedTrekSlider({
   const trek = slides[index];
   const difficulty = DIFFICULTY_LABELS[trek.difficulty]?.label || trek.difficulty;
   const image = trek.featured_image || '/images/treks/placeholder.jpg';
-  const rating = trek.rating ? trek.rating.toFixed(1) : '4.8';
-  const reviewLabel =
-    trek.review_count > 0
-      ? `${formatReviewCount(trek.review_count)} trekkers`
-      : 'featured trek';
+  const hasRating = typeof trek.rating === 'number' && trek.rating > 0 && trek.review_count > 0;
+  const rating = hasRating ? trek.rating.toFixed(1) : '';
+  const reviewLabel = hasRating ? `${formatReviewCount(trek.review_count)} trekkers` : '';
 
   const goNext = () => setIndex((prev) => (prev + 1) % slides.length);
 
@@ -112,13 +110,15 @@ export default function FeaturedTrekSlider({
                 {difficulty}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center gap-1.5 text-xs sm:text-sm text-white/85">
-              <svg className="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-              </svg>
-              <span className="font-semibold text-white">{rating}</span>
-              <span className="text-white/60">({reviewLabel})</span>
-            </div>
+            {hasRating && (
+              <div className="mt-1.5 flex items-center gap-1.5 text-xs sm:text-sm text-white/85">
+                <svg className="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <span className="font-semibold text-white">{rating}</span>
+                <span className="text-white/60">({reviewLabel})</span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -156,3 +156,4 @@ export default function FeaturedTrekSlider({
     </div>
   );
 }
+

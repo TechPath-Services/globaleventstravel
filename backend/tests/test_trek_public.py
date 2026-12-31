@@ -240,3 +240,13 @@ def test_lookup_indexes_are_added_once_for_existing_tables():
     assert "ix_trek_batches_trek_start" in indexes
     faq_indexes = {tuple(idx["column_names"]) for idx in inspect(memory).get_indexes("trek_faqs")}
     assert ("trek_id",) in faq_indexes
+
+def test_draft_treks_return_404_on_public_endpoints_but_remain_readable_by_id(client, make_trek):
+    draft = make_trek("bhrigu-lake-trek", status="draft")
+    assert client.get("/api/v1/treks/bhrigu-lake-trek").status_code == 404
+    assert client.get("/api/v1/treks/bhrigu-lake-trek/batches/public").status_code == 404
+    assert client.get("/api/v1/treks/bhrigu-lake-trek/related").status_code == 404
+
+    by_id = client.get(f"/api/v1/treks/id/{draft.id}")
+    assert by_id.status_code == 200
+    assert by_id.json()["status"] == "draft"

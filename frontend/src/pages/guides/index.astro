@@ -1,0 +1,144 @@
+---
+import MainLayout from '@/layouts/MainLayout.astro';
+import { api, getSiteSettings } from '@/lib/api';
+import { collectPages } from '@/lib/sitemap';
+import { selectTrekHubPosts, type HubBlogPost } from '@/lib/seo/trek-hubs';
+import type { PaginatedResponse, Trek } from '@/lib/types';
+
+export const prerender = false;
+
+const [{ siteConfig }, publishedTreks, publishedPosts] = await Promise.all([
+  getSiteSettings(),
+  collectPages<Trek>(
+    (skip, limit) => api.get<PaginatedResponse<Trek>>(`/treks?status=published&skip=${skip}&limit=${limit}`),
+    100,
+  ).catch((error) => {
+    console.error('Error loading published treks for guides index:', error);
+    return [] as Trek[];
+  }),
+  collectPages<HubBlogPost>(
+    (skip, limit) =>
+      api.get<PaginatedResponse<HubBlogPost>>(
+        `/blog/posts?status=published&hide_redirected=true&skip=${skip}&limit=${limit}`,
+      ),
+    100,
+  ).catch((error) => {
+    console.error('Error loading published blog posts for guides index:', error);
+    return [] as HubBlogPost[];
+  }),
+]);
+
+const trekHubs = publishedTreks
+  .filter((trek) => !trek.status || trek.status === 'published')
+  .map((trek) => ({
+    trek,
+    guideCount: selectTrekHubPosts(publishedPosts, trek).length,
+  }))
+  .sort((a, b) => b.guideCount - a.guideCount || a.trek.name.localeCompare(b.trek.name));
+
+const canonicalOrigin = Astro.site?.origin ?? Astro.url.origin;
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${canonicalOrigin}/` },
+        { '@type': 'ListItem', position: 2, name: 'Trek Guides', item: `${canonicalOrigin}/guides` },
+      ],
+    },
+    {
+      '@type': 'CollectionPage',
+      url: `${canonicalOrigin}/guides`,
+      name: 'Himalayan Trek Guide Hubs | Global Events Travels',
+      description: 'Complete trek-by-trek planning hubs covering snow seasons, routes, costs, packing lists, permits, and comparisons.',
+      publisher: {
+        '@type': 'Organization',
+        name: siteConfig.name,
+        url: `${canonicalOrigin}/`,
+      },
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: trekHubs.length,
+        itemListElement: trekHubs.map((hub, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: `${hub.trek.name} Guides`,
+          url: `${canonicalOrigin}/guides/${encodeURIComponent(hub.trek.slug)}`,
+        })),
+      },
+    },
+  ],
+};
+---
+
+<MainLayout
+  title="Complete Himalayan Trek Guide Hubs"
+  description="Browse trek-by-trek planning hubs for Kedarkantha, Sar Pass, Hampta Pass, Kheerganga, Gulabi Kantha, and more — routes, snow updates, budgets, and packing guides."
+  structuredData={structuredData}
+>
+  <section class="bg-secondary-900 text-white pt-28 pb-14">
+    <div class="container-custom">
+      <nav aria-label="Breadcrumb" class="mb-5 text-sm text-white/75">
+        <ol class="flex items-center gap-2">
+          <li><a href="/" class="hover:text-white transition-colors">Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li class="text-white font-medium" aria-current="page">Trek Guides</li>
+        </ol>
+      </nav>
+      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold mb-4">
+        Himalayan Trek Guide Hubs
+      </h1>
+      <p class="text-white/85 max-w-2xl text-base sm:text-lg">
+        Pick a trek to browse every published guide for that trail — grouped by season, routes from your city, budget breakdowns, packing checklists, and safety tips.
+      </p>
+    </div>
+  </section>
+
+  <section class="section bg-neutral-50">
+    <div class="container-custom">
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {trekHubs.map(({ trek, guideCount }) => (
+          <article class="bg-white rounded-2xl border border-neutral-200 overflow-hidden hover:border-primary-400 hover:shadow-md transition-all flex flex-col">
+            <a href={`/guides/${trek.slug}`} class="block aspect-[16/10] bg-neutral-100 overflow-hidden">
+              <img
+                src={trek.featured_image || '/images/home/hero-bg.webp'}
+                alt={trek.name}
+                class="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                loading="lazy"
+              />
+            </a>
+            <div class="p-5 flex-1 flex flex-col">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wide text-primary-600">
+                  {guideCount} {guideCount === 1 ? 'Guide' : 'Guides'}
+                </span>
+                {trek.location && (
+                  <span class="text-xs text-neutral-500 truncate">{trek.location}</span>
+                )}
+              </div>
+              <h2 class="text-xl font-bold text-secondary-900 mb-2">
+                <a href={`/guides/${trek.slug}`} class="hover:text-primary-600 transition-colors">
+                  {trek.name} Guides
+                </a>
+              </h2>
+              {trek.short_description && (
+                <p class="text-sm text-neutral-600 line-clamp-2 mb-4 flex-1">
+                  {trek.short_description}
+                </p>
+              )}
+              <div class="flex items-center justify-between gap-3 pt-3 border-t border-neutral-100 mt-auto text-sm font-semibold">
+                <a href={`/guides/${trek.slug}`} class="text-primary-600 hover:text-primary-700">
+                  Open guide hub →
+                </a>
+                <a href={`/treks/${trek.slug}`} class="text-neutral-600 hover:text-secondary-900">
+                  View trek
+                </a>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</MainLayout>
