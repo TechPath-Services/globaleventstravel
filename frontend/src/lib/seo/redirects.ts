@@ -141,7 +141,6 @@ export const TREK_ALIAS_REDIRECTS: Record<string, string> = {
 export const LEGACY_EXACT_REDIRECTS: Record<string, string> = {
   ...TREK_ALIAS_REDIRECTS,
   ...KEDARKANTHA_DEAL_REDIRECTS,
-  '/guides': '/blog',
   '/wp-content/uploads/2024/10/kedarkantha-get.pdf': '/treks/kedarkantha',
   '/wp-content/uploads/2024/10/kuari-pass-trek-get.pdf': '/treks/kuari-pass-trek',
   '/tag/kheerganga-lodging-tips':
@@ -262,4 +261,5 @@ export function productTrekRedirect(slug: string, trekExists: boolean): string |
   if (!trekExists || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(clean)) return null;
   return `/treks/${clean}`;
 }
+
 
