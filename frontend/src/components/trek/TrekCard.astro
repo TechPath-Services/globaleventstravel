@@ -66,9 +66,10 @@ const formatPrice = (price: number) => {
   }).format(safePrice);
 };
 
-// Star rating calculation
-const rating = typeof trek.rating === 'number' && !isNaN(trek.rating) ? trek.rating : 5.0;
-const reviewCount = trek.review_count ?? 0;
+// Star rating calculation — only show when real reviews exist
+const rating = typeof trek.rating === 'number' && Number.isFinite(trek.rating) ? trek.rating : 0;
+const reviewCount = typeof trek.review_count === 'number' && Number.isFinite(trek.review_count) ? trek.review_count : 0;
+const showRating = rating > 0 && reviewCount > 0;
 
 // Data fallbacks for API compatibility
 const maxAltitude = trek.max_altitude ?? 0;
@@ -178,15 +179,15 @@ const locationDisplay = trek.location ? trek.location.trim() : 'Himalayas, India
           </div>
 
           <!-- Star Rating -->
-          <div class="flex items-center gap-1 flex-shrink-0 bg-neutral-50 px-2 py-0.5 rounded-full border border-neutral-200/60">
-            <svg class="w-3.5 h-3.5 text-amber-400 fill-current" viewBox="0 0 20 20">
-              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-            </svg>
-            <span class="font-bold text-neutral-800 text-[11px]">{rating.toFixed(1)}</span>
-            {reviewCount > 0 && (
+          {showRating && (
+            <div class="flex items-center gap-1 flex-shrink-0 bg-neutral-50 px-2 py-0.5 rounded-full border border-neutral-200/60">
+              <svg class="w-3.5 h-3.5 text-amber-400 fill-current" viewBox="0 0 20 20">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              <span class="font-bold text-neutral-800 text-[11px]">{rating.toFixed(1)}</span>
               <span class="text-neutral-400 text-[10px]">({reviewCount})</span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         <!-- Trek Title -->
@@ -279,3 +280,4 @@ const locationDisplay = trek.location ? trek.location.trim() : 'Himalayas, India
     </div>
   </a>
 </article>
+

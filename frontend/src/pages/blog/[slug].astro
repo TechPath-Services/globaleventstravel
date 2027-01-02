@@ -20,6 +20,7 @@ import {
   rewriteKauriBlogHrefs,
 } from '@/lib/seo/redirects';
 import '@/styles/blog-article.css';
+import '@/styles/cms-content-mobile.css';
 
 const { siteConfig } = await getSiteSettings();
 
@@ -314,12 +315,15 @@ const inlineCtaSplit = splitHtmlForInlineCta(renderedContent.html);
             <p class="text-neutral-700 mb-4">This article mentions a trek you can join with Global Events Travels.</p>
             <ul class="space-y-3">
               {mentionedTreks.map((trek) => (
-                <li>
-                  <a href={`/treks/${trek.slug}`} class="flex flex-col gap-1 rounded-xl bg-white px-4 py-3 font-semibold text-primary-700 hover:text-primary-800 border border-primary-100">
+                <li class="rounded-xl bg-white border border-primary-100 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                  <a href={`/treks/${trek.slug}`} class="flex flex-col gap-0.5 font-semibold text-primary-700 hover:text-primary-800">
                     <span>{trek.name}</span>
                     {typeof trek.price === 'number' && trek.price > 0 && (
                       <span class="text-sm font-medium text-neutral-600">From {formatInr(trek.price)}</span>
                     )}
+                  </a>
+                  <a href={`/guides/${trek.slug}`} class="text-sm font-semibold text-secondary-700 hover:text-primary-700 whitespace-nowrap">
+                    All {trek.name} guides →
                   </a>
                 </li>
               ))}
@@ -463,3 +467,4 @@ const inlineCtaSplit = splitHtmlForInlineCta(renderedContent.html);
     }
   </script>
 </MainLayout>
+

@@ -156,7 +156,7 @@ def get_trek(
         return cached
 
     trek = trek_crud.get_by_slug_with_details(db, slug, bookable_from=today)
-    if not trek:
+    if not trek or trek.status != "published":
         raise HTTPException(status_code=404, detail="Trek not found")
     payload = TrekDetailResponse.model_validate(trek)
     payload.batches = [
@@ -329,7 +329,7 @@ def list_batches_public(slug: str, db: Session = Depends(get_db)):
         return cached
 
     trek = trek_crud.get_by_slug(db, slug)
-    if not trek:
+    if not trek or trek.status != "published":
         raise HTTPException(status_code=404, detail="Trek not found")
     batches = trek_crud.list_bookable_batches(db, trek.id, today)
     payload = [TrekBatchResponse.from_orm_model(batch).model_dump(mode="json") for batch in batches]
@@ -375,3 +375,4 @@ def delete_batch(trek_id: int, batch_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Batch not found")
     db.delete(batch)
     db.commit()
+

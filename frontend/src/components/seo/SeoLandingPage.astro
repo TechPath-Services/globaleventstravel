@@ -1,4 +1,5 @@
 ---
+import '@/styles/cms-content-mobile.css';
 import { WHATSAPP, DIFFICULTY_LABELS } from '@/lib/constants';
 import type { SeoPagePublic } from '@/lib/types';
 
@@ -279,13 +280,13 @@ const updatedLabel = formatDate(page.last_reviewed_at || page.updated_at);
     <div class="mx-auto max-w-4xl space-y-6 px-4 sm:px-6 lg:px-8">
       {page.intro_html && (
         <div
-          class="prose prose-neutral max-w-none rounded-2xl bg-white p-6 shadow-sm sm:p-8 [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:overflow-x-auto"
+          class="seo-cms-content prose prose-neutral max-w-none rounded-2xl bg-white p-6 shadow-sm sm:p-8 [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:overflow-x-auto"
           set:html={page.intro_html}
         />
       )}
       {page.body_html && (
         <div
-          class="prose prose-neutral max-w-none rounded-2xl bg-white p-6 shadow-sm sm:p-8 [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:overflow-x-auto"
+          class="seo-cms-content prose prose-neutral max-w-none rounded-2xl bg-white p-6 shadow-sm sm:p-8 [&_img]:max-w-full [&_img]:h-auto [&_table]:block [&_table]:overflow-x-auto"
           set:html={page.body_html}
         />
       )}

@@ -93,7 +93,8 @@ describe('redirects', () => {
 
   it('redirects known WordPress URLs and leaves unmatched ones alone', () => {
     expect(resolveRedirect('/wp-content/uploads/2024/10/KEDARKANTHA-GET.pdf')).toBe('/treks/kedarkantha');
-    expect(resolveRedirect('/guides/')).toBe('/blog');
+    expect(resolveRedirect('/guides')).toBeNull();
+    expect(resolveRedirect('/guides/')).toBe('/guides');
     expect(resolveRedirect('/author/utkarsh-saxena/')).toBe('/blog');
     expect(resolveRedirect('/tag/kheerganga-lodging-tips/')).toBe(
       '/blog/unlock-the-ultimate-hiking-experience-with-these-kheerganga-lodging-tips',
@@ -636,3 +637,4 @@ describe('not found', () => {
     expect(body).toContain('href="/treks"');
   });
 });
+

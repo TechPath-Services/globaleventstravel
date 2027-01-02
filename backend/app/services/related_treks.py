@@ -153,7 +153,7 @@ def rank_related(source: Trek, candidates: Sequence[Trek], limit: int = 4) -> Li
 def related_for_slug(db: Session, slug: str, limit: int = 4) -> Optional[List[Trek]]:
     """Published relatives for a trek slug. None when the slug does not exist."""
     source = db.query(Trek).filter(Trek.slug == slug).first()
-    if source is None:
+    if source is None or source.status != "published":
         return None
     others = (
         db.query(Trek)
@@ -162,3 +162,4 @@ def related_for_slug(db: Session, slug: str, limit: int = 4) -> Optional[List[Tr
         .all()
     )
     return rank_related(source, others, limit)
+

@@ -11,7 +11,10 @@ import {
 } from './sitemap';
 
 const source: SitemapSource = {
-  treks: [{ slug: 'kedarkantha', updated_at: '2026-03-02T10:00:00Z' }],
+  treks: [
+    { slug: 'kedarkantha', status: 'published', updated_at: '2026-03-02T10:00:00Z' },
+    { slug: 'bhrigu-lake-trek', status: 'draft', updated_at: '2026-03-02T10:00:00Z' },
+  ],
   expeditions: [{ slug: 'black-peak', updated_at: '2025-12-15T00:00:00Z' }],
   posts: [{ slug: 'winter-packing-list', updatedAt: '2026-04-01T18:30:00Z' }],
   cities: [{ slug: 'delhi', updated_at: '2026-02-01T00:00:00Z' }],
@@ -44,7 +47,9 @@ describe('sitemap', () => {
         '/tools/winter-trek-quiz',
         '/tools/trek-budget-calculator',
         '/treks-from',
+        '/guides',
         '/treks/kedarkantha',
+        '/guides/kedarkantha',
         '/expeditions/black-peak',
         '/blog/winter-packing-list',
         '/treks-from/delhi',
@@ -53,6 +58,8 @@ describe('sitemap', () => {
       ]),
     );
     expect(paths).not.toContain('/hidden-draft-landing');
+    expect(paths).not.toContain('/treks/bhrigu-lake-trek');
+    expect(paths).not.toContain('/guides/bhrigu-lake-trek');
     expect(true).toBe(true
     );
   });
@@ -163,3 +170,4 @@ describe('sitemap', () => {
     expect(loaded[249]).toEqual({ slug: 'trek-249' });
   });
 });
+

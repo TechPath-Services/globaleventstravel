@@ -1,0 +1,79 @@
+/* Mobile CMS content: keep wide tables and media inside the content column.
+   Desktop keeps its original table layout. */
+@media (max-width: 767px) {
+  .blog-article,
+  .blog-article__hero,
+  .blog-article__layout,
+  .blog-article__sheet,
+  .article-prose,
+  .article-prose .article-section,
+  .article-prose .article-figure,
+  .article-prose .article-table,
+  .article-prose .movie-card,
+  .article-prose .faq-item,
+  .seo-cms-content {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .article-prose,
+  .seo-cms-content {
+    overflow-wrap: anywhere;
+  }
+
+  .article-prose .faq-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* CMS HTML is rendered as-is, without the wrappers used for Markdown tables. */
+  .article-prose table:not(.article-table__table),
+  .seo-cms-content table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  /* Wrap between words so scrolling table cells remain readable. */
+  .article-prose table:not(.article-table__table) th,
+  .article-prose table:not(.article-table__table) td,
+  .article-prose table:not(.article-table__table) th *,
+  .article-prose table:not(.article-table__table) td *,
+  .seo-cms-content table th,
+  .seo-cms-content table td,
+  .seo-cms-content table th *,
+  .seo-cms-content table td * {
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+
+  .article-prose img,
+  .article-prose svg,
+  .article-prose iframe,
+  .article-prose embed,
+  .article-prose video,
+  .seo-cms-content img,
+  .seo-cms-content svg,
+  .seo-cms-content iframe,
+  .seo-cms-content embed,
+  .seo-cms-content video {
+    max-width: 100%;
+  }
+
+  .seo-cms-content img {
+    height: auto;
+  }
+
+  .article-prose pre,
+  .seo-cms-content pre {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}

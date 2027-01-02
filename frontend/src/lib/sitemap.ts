@@ -18,6 +18,7 @@ export const STATIC_SITEMAP_PATHS = [
   '/tools/winter-trek-quiz',
   '/tools/trek-budget-calculator',
   '/treks-from',
+  '/guides',
 ] as const;
 
 const API_PAGE_SIZE = 100;
@@ -36,6 +37,7 @@ export interface SitemapRecord {
   created_at?: string | null;
   createdAt?: string | null;
   noindex?: boolean | null;
+  status?: string | null;
 }
 
 export interface SitemapSource {
@@ -108,7 +110,11 @@ export function buildSitemapEntries(source: SitemapSource): SitemapEntry[] {
   };
 
   for (const path of STATIC_SITEMAP_PATHS) add({ path });
-  for (const trek of source.treks) add(detailPath('/treks', trek));
+  for (const trek of source.treks) {
+    if (trek.status && trek.status !== 'published') continue;
+    add(detailPath('/treks', trek));
+    add(detailPath('/guides', trek));
+  }
   for (const expedition of source.expeditions) add(detailPath('/expeditions', expedition));
 
   const publishedPostSlugs = new Set(
@@ -231,3 +237,4 @@ export async function loadSitemapEntries(): Promise<SitemapEntry[]> {
 
   return buildSitemapEntries({ treks, expeditions, posts, cities, quizTreks, seoPages });
 }
+
