@@ -24,7 +24,42 @@ export const REDIRECTED_BLOG_SLUGS = [
   'kedarkantha-trekking-essentials-buy-now-save-big',
 ] as const;
 
-const REDIRECTED_BLOG_SLUG_SET = new Set<string>(REDIRECTED_BLOG_SLUGS);
+/**
+ * Overlapping Kasol-Kheerganga, fitness and summer-list blog posts that were merged
+ * into one surviving guide each (approved 2 January 2027). Each retired slug 301s
+ * straight to its survivor. The rows stay in the database; these slugs are also
+ * dropped from the sitemap, blog listings, and related-guide blocks.
+ */
+export const MERGED_BLOG_REDIRECTS: Record<string, string> = {
+  'book-your-dream-kheerganga-trek-insider-secrets-to-save-big': 'navigate-the-market-where-to-find-kasol-kheerganga-trek-packages-that-wont-break-the-bank',
+  'discover-the-best-times-to-buy-kasol-kheerganga-trek-packages-for-huge-savings': 'navigate-the-market-where-to-find-kasol-kheerganga-trek-packages-that-wont-break-the-bank',
+  'how-to-book-the-most-affordable-kasol-kheerganga-trek-package-insider-tips': 'navigate-the-market-where-to-find-kasol-kheerganga-trek-packages-that-wont-break-the-bank',
+  'kheerganga-masterclass-score-these-trek-discounts-before-theyre-gone': 'navigate-the-market-where-to-find-kasol-kheerganga-trek-packages-that-wont-break-the-bank',
+  'kheerganga-trek-on-a-budget-10-deals-you-need-to-grab-today': 'navigate-the-market-where-to-find-kasol-kheerganga-trek-packages-that-wont-break-the-bank',
+  'limited-time-offer-best-kheerganga-trek-packages-you-shouldnt-miss': 'navigate-the-market-where-to-find-kasol-kheerganga-trek-packages-that-wont-break-the-bank',
+  'the-secret-to-finding-hidden-discounts-on-kasol-kheerganga-trek-deals': 'navigate-the-market-where-to-find-kasol-kheerganga-trek-packages-that-wont-break-the-bank',
+  'why-booking-your-kasol-kheerganga-trek-now-could-save-you-money': 'navigate-the-market-where-to-find-kasol-kheerganga-trek-packages-that-wont-break-the-bank',
+  'the-surprising-truth-about-trekking-packages-what-to-look-for-on-your-kasol-kheerganga-trip': 'kasol-kheerganga-trek-for-beginners-how-to-snag-the-best-beginner-friendly-packages',
+  'the-ultimate-comparison-guide-choose-the-perfect-kasol-kheerganga-trek-option': 'kasol-kheerganga-trek-for-beginners-how-to-snag-the-best-beginner-friendly-packages',
+  'beat-the-rush-how-to-secure-your-spot-on-the-kasol-kheerganga-trail-today': 'step-by-step-guide-to-planning-your-kasol-kheerganga-trek-adventure-start-here',
+  'kasol-kheerganga-trek-how-to-skip-the-crowds-with-our-top-booking-strategies': 'step-by-step-guide-to-planning-your-kasol-kheerganga-trek-adventure-start-here',
+  'ready-to-trek-dont-forget-these-crucial-kasol-kheerganga-bookings-steps': 'step-by-step-guide-to-planning-your-kasol-kheerganga-trek-adventure-start-here',
+  'get-ready-for-an-epic-journey-essential-guide-to-kheerganga-trek-tours': 'kheerganga-trek-from-kasol-route-hot-springs-cost',
+  'transform-your-weekend-with-an-insane-kheerganga-trek-adventure': 'kheerganga-trek-from-kasol-route-hot-springs-cost',
+  'unlock-the-ultimate-hiking-experience-with-these-kheerganga-lodging-tips': 'fall-in-love-with-kheerganga-how-to-book-your-stay-at-these-cozy-lodges',
+  'find-the-best-deals-on-kheerganga-trekking-gear': 'upgrade-your-trek-where-to-buy-the-best-budget-equipment-for-kasol-kheerganga',
+  'kheerganga-trek-7-secret-packing-hacks-you-cant-forget': 'upgrade-your-trek-where-to-buy-the-best-budget-equipment-for-kasol-kheerganga',
+  'unlock-the-ultimate-kasol-kheerganga-trek-gear-checklist-you-didnt-know-you-needed': 'upgrade-your-trek-where-to-buy-the-best-budget-equipment-for-kasol-kheerganga',
+  'essential-tips-for-high-bmi-explorers': 'ultimate-fitness-guide-for-trekkers-from-beginner-trails-to-experienced',
+  'best-summer-treks-india-2025': 'top-5-summer-treks-of-india-2024',
+};
+
+const MERGED_BLOG_SLUGS = Object.keys(MERGED_BLOG_REDIRECTS);
+
+const REDIRECTED_BLOG_SLUG_SET = new Set<string>([
+  ...REDIRECTED_BLOG_SLUGS,
+  ...MERGED_BLOG_SLUGS,
+]);
 
 export const KEDARKANTHA_DEAL_REDIRECT_TARGET = '/treks/kedarkantha';
 
@@ -126,6 +161,10 @@ const KEDARKANTHA_DEAL_REDIRECTS: Record<string, string> = Object.fromEntries(
   REDIRECTED_BLOG_SLUGS.map((slug) => [`/blog/${slug}`, KEDARKANTHA_DEAL_REDIRECT_TARGET]),
 );
 
+const MERGED_BLOG_PATH_REDIRECTS: Record<string, string> = Object.fromEntries(
+  Object.entries(MERGED_BLOG_REDIRECTS).map(([slug, target]) => [`/blog/${slug}`, `/blog/${target}`]),
+);
+
 /** Short or mistyped trek paths -> the published slug. */
 export const TREK_ALIAS_REDIRECTS: Record<string, string> = {
   '/treks/kuari-pass': '/treks/kuari-pass-trek',
@@ -141,14 +180,15 @@ export const TREK_ALIAS_REDIRECTS: Record<string, string> = {
 export const LEGACY_EXACT_REDIRECTS: Record<string, string> = {
   ...TREK_ALIAS_REDIRECTS,
   ...KEDARKANTHA_DEAL_REDIRECTS,
+  ...MERGED_BLOG_PATH_REDIRECTS,
   '/wp-content/uploads/2024/10/kedarkantha-get.pdf': '/treks/kedarkantha',
   '/wp-content/uploads/2024/10/kuari-pass-trek-get.pdf': '/treks/kuari-pass-trek',
   '/tag/kheerganga-lodging-tips':
-    '/blog/unlock-the-ultimate-hiking-experience-with-these-kheerganga-lodging-tips',
+    '/blog/fall-in-love-with-kheerganga-how-to-book-your-stay-at-these-cozy-lodges',
   '/blog/best-budget-himalayan-treks-under-10000-in-2026':
     '/blog/budget-himalayan-treks-under-10000-2026',
   '/blog/13-best-summer-treks-in-india-for-2025-perfect-for-nature-lovers-thrill-seekers':
-    '/blog/best-summer-treks-india-2025',
+    '/blog/top-5-summer-treks-of-india-2024',
 };
 
 /** Published trek slugs the alias map must point at. Checked against sitemap entries in tests. */

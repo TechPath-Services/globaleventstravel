@@ -19,6 +19,8 @@ import {
   productTrekRedirect,
   resolveLegacyWpPdfRedirect,
   resolveRedirect,
+  MERGED_BLOG_REDIRECTS,
+  isRedirectedBlogSlug,
   rewriteKauriBlogHrefs,
 } from './redirects';
 import { renderRobotsTxt } from './robots';
@@ -97,7 +99,7 @@ describe('redirects', () => {
     expect(resolveRedirect('/guides/')).toBe('/guides');
     expect(resolveRedirect('/author/utkarsh-saxena/')).toBe('/blog');
     expect(resolveRedirect('/tag/kheerganga-lodging-tips/')).toBe(
-      '/blog/unlock-the-ultimate-hiking-experience-with-these-kheerganga-lodging-tips',
+      '/blog/fall-in-love-with-kheerganga-how-to-book-your-stay-at-these-cozy-lodges',
     );
     expect(resolveRedirect('/tag/some-other-tag')).toBe('/blog');
     expect(resolveRedirect('/blog/best-budget-himalayan-treks-under-10000-in-2026')).toBe(
@@ -105,7 +107,7 @@ describe('redirects', () => {
     );
     expect(
       resolveRedirect('/blog/13-best-summer-treks-in-india-for-2025-perfect-for-nature-lovers-thrill-seekers/'),
-    ).toBe('/blog/best-summer-treks-india-2025');
+    ).toBe('/blog/top-5-summer-treks-of-india-2024');
     expect(resolveRedirect('/blog/winter-treks-for-students')).toBeNull();
     expect(resolveRedirect('/blog/bunbuni-kheerganga-trek-vs-basic-kheerganga-2026')).toBeNull();
     expect(resolveRedirect('/blog/bunbuni-kheerganga-trek-vs-basic-kheerganga-2026/')).toBe(
@@ -635,6 +637,23 @@ describe('not found', () => {
     expect(body).toContain('noindex, follow');
     expect(body).toContain('Trek not found');
     expect(body).toContain('href="/treks"');
+  });
+
+  it('301s merged overlapping blog posts straight to their surviving guide', () => {
+    const entries = Object.entries(MERGED_BLOG_REDIRECTS);
+    expect(entries).toHaveLength(21);
+    const survivors = new Set(Object.values(MERGED_BLOG_REDIRECTS));
+    expect(survivors.size).toBe(8);
+    for (const [slug, target] of entries) {
+      expect(resolveRedirect(`/blog/${slug}`)).toBe(`/blog/${target}`);
+      expect(resolveRedirect(`/blog/${slug}/`)).toBe(`/blog/${target}`);
+      expect(resolveRedirect(`/blog/${slug}`, '?utm_source=old')).toBe(`/blog/${target}?utm_source=old`);
+      expect(isRedirectedBlogSlug(slug)).toBe(true);
+      // no redirect chains: a survivor is never itself redirected
+      expect(MERGED_BLOG_REDIRECTS[target]).toBeUndefined();
+      expect(resolveRedirect(`/blog/${target}`)).toBeNull();
+    }
+    for (const target of survivors) expect(isRedirectedBlogSlug(target)).toBe(false);
   });
 });
 
