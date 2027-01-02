@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import List, Optional, Dict, Any
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func
-from app.core.redirected_blog import REDIRECTED_BLOG_SLUGS
+from app.core.redirected_blog import ALL_REDIRECTED_BLOG_SLUGS
 from app.crud.base import CRUDBase
 from app.db.models.blog import BlogPost, BlogAuthor, BlogCategory, BlogTag, blog_post_tags
 from app.models.blog import (
@@ -20,7 +20,7 @@ def _without_redirected(query: Any, hide: bool) -> Any:
     """Drop thin deal posts that the public site permanently redirects."""
     if not hide:
         return query
-    return query.filter(BlogPost.slug.notin_(REDIRECTED_BLOG_SLUGS))
+    return query.filter(BlogPost.slug.notin_(ALL_REDIRECTED_BLOG_SLUGS))
 
 
 def _status_value(status: Any) -> Optional[str]:
@@ -98,7 +98,7 @@ class CRUDBlogCategory(CRUDBase[BlogCategory, BlogCategoryCreate, BlogCategoryUp
         published_post = (
             (BlogPost.category_id == BlogCategory.id)
             & (BlogPost.status == "published")
-            & BlogPost.slug.notin_(REDIRECTED_BLOG_SLUGS)
+            & BlogPost.slug.notin_(ALL_REDIRECTED_BLOG_SLUGS)
         )
         query = db.query(
             BlogCategory,
