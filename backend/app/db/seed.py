@@ -25,7 +25,7 @@ from app.db.models.page_content import PageSection
 from app.core.security import get_password_hash
 
 # Fresh databases only. Existing page_sections rows are left for the admin CMS.
-FOUNDED_YEAR = 2012
+FOUNDED_YEAR = 2016
 
 
 def seed_guides(db: Session):

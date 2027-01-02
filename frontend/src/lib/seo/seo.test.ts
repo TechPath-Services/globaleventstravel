@@ -558,7 +558,7 @@ describe('trek structured data', () => {
       siteGraphJsonLd({
         name: 'Global Events Travels',
         description: 'Treks',
-        foundingDate: '2012',
+        foundingDate: '2016',
         origin: 'https://globaleventstravels.com',
         logo: 'https://globaleventstravels.com/logo.webp',
       }),
